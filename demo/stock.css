@@ -6,7 +6,7 @@
 .stock .pick button[aria-pressed=true]{background:#12624c;color:white;border-color:#12624c;box-shadow:inset 0 -4px #ffcb54}
 .stock .hives button[aria-pressed=true]{background:#183d35;color:white}
 .stock button:disabled{opacity:.5;cursor:default}
-.stock .hives{margin:8px 0 14px}
+.stock .hives{flex-wrap:wrap;margin:8px 0 14px}
 .stock .boards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .stock section{margin:0;padding:18px}
 .stock details{margin-top:12px;border-radius:14px;background:white;padding:0 16px}

@@ -1,5 +1,9 @@
 # Standbuch
 
+**Am Stand** öffnet die mobile Durchsicht unter `/feld/`. Auf einem privaten Gerät mit Bildschirmsperre online anmelden und vor jedem Besuch „Offline vorbereiten“ wählen. Zuerst eine Probe im Flugmodus durchführen. Nur die Feldansicht arbeitet offline. Die App speichert Zuordnungen und offene Durchsichten lokal ohne eigene Verschlüsselung, auch nach Abmeldung. Websitedaten können vom Browser gelöscht werden. Nach dem Besuch anmelden, synchronisieren und die Bestätigung prüfen. Bei Konflikten den offenen Eintrag mit dem Verlauf vergleichen, gegebenenfalls manuell nachtragen und erst danach lokal entfernen. Bei Gerätewechsel auch die Zuordnungen entfernen.
+
+Den NFC-Link in den Stammdaten der Beute als URL auf einen Tag schreiben. Dafür eine feste HTTPS-Adresse verwenden. Vor jeder Buchung die Volksnummer kontrollieren. Für Diktat nutzt die App lokale Spracherkennung, sofern verfügbar. Beim separaten Tastaturdiktat gelten die Datenschutz-Einstellungen des Betriebssystems.
+
 Selbst gehostete Imkereiverwaltung im Aufbau. [Ziel und Abnahmekriterien](ZIEL.md) · [Bedienkonzept](Bedienkonzept.md) · [Sicherheit](SECURITY.md)
 
 ## Lokal starten

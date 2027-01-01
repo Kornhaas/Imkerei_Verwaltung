@@ -108,6 +108,7 @@ function inventory(kind='colony'){
      const users=assets('colony').filter(c=>!c.archived&&c.history[0][kind]===item.id)
      add(box,'small',users.length?users.map(c=>c.name).join(' · '):'Nicht zugeordnet')
    }
+   if(kind==='box'&&!item.archived)add(box,'a','NFC-Link zur Beute').href='/feld/#'+item.id
    if(item.notes)add(box,'p',item.notes)
    if(item.archived)continue
    const bar=add(box,'div','','methods')

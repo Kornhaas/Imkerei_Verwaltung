@@ -49,7 +49,7 @@ function chart(data){
  <button style="top:${ys[i]}%" aria-label="${i===6?'Heute':i===5?'Gestern':(6-i)+' Tage zurück'}, ${kg(v)}" data-value="${kg(v)}"></button></div>`).join('')}</div>`
 }
 function dashboard(){
- view.innerHTML=`<div class="row heading"><h1>Bienenstand</h1><button onclick="navigate(1)">${icon('plus')} Durchsicht</button></div>
+ view.innerHTML=`<div class="row heading"><h1>Bienenstand</h1>${connected?'<a href="/feld/">Am Stand · Offline</a>':''}<button onclick="navigate(1)">${icon('plus')} Durchsicht</button></div>
  <div class="grid">${colonyIndices().map(measurementCard).join('')}</div>
  <div class="overview"><section id="weight"></section>
  <section class="todo"><h2>${icon('calendar')} Aufgaben</h2><div id="next"></div><button onclick="navigate(5,true)">Maßnahme planen</button></section></div>
