@@ -10,8 +10,10 @@ from django.template.loader import render_to_string
 from django.urls import path
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
+from django.views.generic import TemplateView
 
 from .domain import parse, require
+from .field import context as field_context
 from .honey import honey
 from .medicine import attachment, export, medicines, release
 from .models import Colony, Entry, Task
@@ -90,7 +92,9 @@ def record(request):
     if not request.user.is_authenticated:
         return error(401)
     try:
-        key, fields, pending = parse(json.loads(request.body))
+        data = json.loads(request.body)
+        context = data.pop("context", None) if isinstance(data, dict) else None
+        key, fields, pending = parse(data)
         lock_owner(request.user)
         colony = Colony.objects.filter(owner=request.user, number=fields.pop("hive")).first()
         require(colony is not None)
@@ -102,7 +106,14 @@ def record(request):
                 if all(getattr(existing, k) == v for k, v in fields.items())
                 else error(409)
             )
-        fields["placement"] = at_date(colony, fields["date"])
+        current = fields["placement"] = at_date(colony, fields["date"])
+        if context is not None and (
+            fields["kind"] != "inspection"
+            or context["id"] != str(colony.pk)
+            or context["placement"] != current.pk
+            or current.end is not None
+        ):
+            return error(409)
     except (ValueError, TypeError, KeyError, AttributeError, OverflowError):
         return error(400)
     entry, new = Entry.objects.get_or_create(owner=request.user, request_id=key, defaults=fields)
@@ -147,6 +158,11 @@ def change_task(request, pk):
 
 
 urlpatterns = [
+    path("api/field/", field_context),
+    path("feld/", TemplateView.as_view(template_name="field.html")),
+    path(
+        "sw.js", TemplateView.as_view(template_name="sw.js", content_type="application/javascript")
+    ),
     path("", home),
     path("login/", LoginView.as_view(template_name="login.html")),
     path("logout/", LogoutView.as_view()),
