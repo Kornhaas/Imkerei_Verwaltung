@@ -1,0 +1,27 @@
+services:
+  migrate:
+    image: ${STANDBUCH_IMAGE:?}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?}
+      RUNTIME_PASSWORD: ${RUNTIME_PASSWORD:?}
+    command: ["sh","-ec","python manage.py migrate --noinput && python manage.py provision"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  web:
+    image: ${STANDBUCH_IMAGE:?}
+    build: !reset null
+    environment:
+      STANDBUCH_PRODUCTION: "1"
+      STANDBUCH_HOST: ${STANDBUCH_HOST:?}
+      POSTGRES_PASSWORD: ${RUNTIME_PASSWORD:?}
+      DB_USER: runtime
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    command: ["sh","-ec","python manage.py check --deploy --fail-level WARNING && exec gunicorn --no-control-socket --bind 0.0.0.0:8000 --workers 2 standbuch.wsgi:application"]

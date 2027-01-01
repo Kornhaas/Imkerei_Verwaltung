@@ -126,3 +126,21 @@ class HoneyTests(TestCase):
         )
         self.post("sale", "LOS", count=1)
         self.assertEqual(self.read()["sales"], 750)
+
+    def test_move_before_recorded_harvest_fails(self):
+        colony = self.client.get("/api/stock/").json()["colonies"][0]
+        box = self.client.post(
+            "/api/stock/", dict(action="box", name="A"), content_type="application/json"
+        ).json()["id"]
+        r = self.client.post(
+            "/api/stock/",
+            dict(
+                action="move",
+                box=box,
+                id=colony["id"],
+                version=colony["version"],
+                date="2025-05-01",
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(r.status_code, 409)

@@ -24,3 +24,30 @@ class BackupTests(TestCase):
             with self.assertRaises(ValueError):
                 restore_args(target)
         self.assertIn("--exit-on-error", restore_args("standbuch-probe-" + "a" * 32))
+
+    def test_release_requires_fresh_remote_restore(self):
+        from datetime import UTC, datetime, timedelta
+
+        from scripts.readiness import assess
+
+        now = datetime.now(UTC)
+        repo = r"\\nas\standbuch"
+        last = dict(utc=now.isoformat(), repository=repo, volume="production")
+        self.assertFalse(assess(repo, "production", last, last, now))
+        for bad in [
+            dict(last, repository="C:/local"),
+            dict(last, volume="other"),
+            dict(last, utc=(now - timedelta(days=8)).isoformat()),
+            dict(last, utc=(now + timedelta(days=1)).isoformat()),
+        ]:
+            self.assertTrue(assess(repo, "production", last, bad, now))
+        self.assertTrue(
+            assess(
+                repo,
+                "production",
+                dict(last, utc=(now - timedelta(hours=3)).isoformat()),
+                last,
+                now,
+            )
+        )
+        self.assertTrue(assess("C:/local", "production", last, last, now))

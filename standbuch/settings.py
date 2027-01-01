@@ -57,12 +57,16 @@ else:
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
+            "PORT": os.getenv("DB_PORT", "5432"),
             "HOST": os.getenv("DB_HOST", "db"),
             "NAME": "standbuch",
             "USER": "standbuch",
             "PASSWORD": os.environ["POSTGRES_PASSWORD"],
         }
     }
+
+if os.getenv("WORKER") and os.getenv("RUNTIME_PASSWORD"):
+    DATABASES["default"]["USER"] = "runtime"
 
 if os.getenv("STANDBUCH_PRODUCTION") == "1":
     from .production import secure
