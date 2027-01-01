@@ -5,6 +5,10 @@ from django.db import migrations, models
 
 
 def backfill(apps, schema_editor):
+    # Resolve each deferred FK before the schema editor alters referenced tables.
+    # Remain in the same transaction so that a failed upgrade rolls back as a unit.
+    if schema_editor.connection.vendor == "postgresql":
+        schema_editor.execute("SET CONSTRAINTS ALL IMMEDIATE")
     db = schema_editor.connection.alias
     users = apps.get_model("auth","User").objects.using(db)
     colonies = apps.get_model("standbuch","Colony").objects.using(db)

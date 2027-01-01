@@ -42,6 +42,7 @@ jobs:
           uv export --no-dev --frozen --no-emit-project -o requirements.txt > /dev/null
           git diff --exit-code -- requirements.txt
           uv run python -m scripts.probe_migration
+          PROBE_POSTGRES=1 uv run python -m scripts.probe_migration
           uv run python manage.py makemigrations --check --dry-run
           uv run python manage.py collectstatic --noinput --ignore=index.html
       - run: uv run playwright install --with-deps chromium
