@@ -8,7 +8,7 @@ function afterDays(start,days){
  return localDay(date)
 }
 function tasks(){
- if(connected)return state.tasks.slice().sort((a,b)=>Number(!!a.done)-Number(!!b.done))
+ if(connected)return state.tasks.slice().sort((a,b)=>Number(!!a.done)-Number(!!b.done)||Number(!a.due)-Number(!b.due))
  return JSON.parse(localStorage.getItem(taskKey)||'[]').sort((a,b)=>Number(!!a.done)-Number(!!b.done)||a.due.localeCompare(b.due))
 }
 function storeSteps(rows){
@@ -24,6 +24,7 @@ function storeSteps(rows){
  }catch{alert('Aufgaben konnten nicht gespeichert werden. Bitte Browserspeicher prüfen.');return false}
 }
 function taskStatus(t){
+ if(!t.due)return 'Wartet auf vorherigen Schritt'
  if(t.done)return 'Erledigt'
  return t.due<localDay()?'Überfällig':t.due===localDay()?'Heute':'Geplant'
 }
@@ -32,11 +33,11 @@ function planner(create=false,start=localDay()){
  page=5
 
  view.innerHTML=`<div class="row"><h1>Maßnahmenplaner</h1><button id="newPlan">+ Maßnahme</button></div>
- <small>Erinnerungen hier im Standbuch oder per Kalenderimport. Telegram ist noch nicht verbunden.</small>
+ <small>Erinnerungen hier im Standbuch oder per Kalenderimport. Telegram ist optional.</small>
  <form id="plan" hidden><section>
  <div class="fields"><label>Volk<select id="colony"></select></label><label>Startdatum<input type="date" required id="start"></label></div>
  <div class="methods"></div><label>Maßnahme<input id="method" required maxlength="90" placeholder="Eigene Methode eintragen"></label>
- <h2>Folgetermine</h2><small>Alle Abstände zählen ab dem Startdatum. Bitte Fristen selbst festlegen. Der Plan dokumentiert keine Arzneimittelanwendung.</small>
+ <h2>Folgetermine</h2><small>Abstände in Kalendertagen ab Start oder ab Erledigung. Bitte Fristen selbst festlegen. Der Plan dokumentiert keine Arzneimittelanwendung.</small>
  <div id="steps"></div><button type="button" class="muted" id="addStep">+ Weiterer Schritt</button>
  <button type="submit">Plan speichern</button></section></form>
  <section id="agenda"></section>`
@@ -59,15 +60,19 @@ function planner(create=false,start=localDay()){
  function addStep(){
    const row=document.createElement('article')
    row.innerHTML=`<div class="fields"><label>Aufgabe<input required maxlength="160" placeholder="Was ist zu tun?"></label>
-   <label>Tage nach Start<input type="number" min="0" max="3650" required inputmode="numeric"></label></div>
+   <label>Abstand in Tagen<input type="number" min="0" max="3650" required inputmode="numeric"></label></div>
    <div class="row"><b></b><button type="button" class="muted">Entfernen</button></div>`
    row.querySelector('button').onclick=()=>{if(el('steps').children.length>1)row.remove();else row.querySelectorAll('input').forEach(i=>i.value='');preview()}
+   if(connected)row.insertAdjacentHTML('beforeend','<label>Bezug<select><option value="start">Ab Startdatum</option><option value="after">Ab Erledigung des vorigen Schritts</option></select></label>')
    el('steps').append(row)
+   preview()
  }
  function preview(){
    for(const row of el('steps').children){
      const n=row.querySelector('input[type=number]')
-     row.querySelector('b').textContent=el('start').value&&n.validity.valid?prettyDay(afterDays(el('start').value,+n.value)):''
+     const ref=row.querySelector('select')
+     if(ref){ref.disabled=row===el('steps').firstElementChild;if(ref.disabled)ref.value='start'}
+     row.querySelector('b').textContent=ref?.value==='after'?'Termin nach Erledigung':el('start').value&&n.validity.valid?prettyDay(afterDays(el('start').value,+n.value)):''
    }
  }
  addStep()
@@ -78,10 +83,10 @@ function planner(create=false,start=localDay()){
    const start=el('start').value,method=el('method').value.trim()
    const rows=Array.from(el('steps').children,row=>{
      const [action,n]=row.querySelectorAll('input')
-     return {hive:+el('colony').value,method,start,task:action.value.trim(),days:+n.value,due:afterDays(start,+n.value)}
+     return {after:row.querySelector('select')?.value==='after',hive:+el('colony').value,method,start,task:action.value.trim(),days:+n.value,due:afterDays(start,+n.value)}
    })
    if(!method||rows.some(r=>!r.task))return alert('Bitte Maßnahme und Aufgaben benennen.')
-   if(connected?await persist('plan',rows[0].hive,start,{method,steps:rows.map(({task,days})=>({task,days}))}):storeSteps(rows)){hive=rows[0].hive;show(5)}
+   if(connected?await persist('plan',rows[0].hive,start,{method,steps:rows.map(({task,days,after})=>({task,days,after}))}):storeSteps(rows)){hive=rows[0].hive;show(5)}
  }
  function render(){
    const agenda=el('agenda')
@@ -92,10 +97,11 @@ function planner(create=false,start=localDay()){
    for(const t of list){
      const item=document.createElement('article')
      item.innerHTML='<strong></strong><h2></h2><small></small><div class="methods"><button></button><button class="muted">Kalender (.ics)</button><button class="muted">Löschen</button></div>'
-     item.querySelector('strong').textContent=taskStatus(t)+' · '+prettyDay(t.due)+' · '+volk(t.hive)
+     item.querySelector('strong').textContent=taskStatus(t)+(t.due?' · '+prettyDay(t.due):'')+' · '+volk(t.hive)
      item.querySelector('h2').textContent=t.task
-     item.querySelector('small').textContent=t.method+' · Start '+prettyDay(t.start)+' · Tag '+t.days+(t.done?' · Erledigt am '+prettyDay(t.done):'')
+     item.querySelector('small').textContent=t.method+' · Start '+prettyDay(t.start)+(t.after?' · Tage nach Vorgänger: ':' · Tag ')+t.days+(t.failed?' · Telegram fehlgeschlagen':t.notified?' · Telegram gesendet':'')+(t.done?' · Erledigt am '+prettyDay(t.done):'')
      const [done,cal,remove]=item.querySelectorAll('button')
+     done.disabled=cal.disabled=!t.due
      done.textContent=t.done?'Wieder öffnen':'Erledigt'
      function change(drop){
        try{

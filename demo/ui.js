@@ -71,7 +71,7 @@ function dashboard(){
  selectHive(hive)
  const next=document.querySelector('#next')
  try{
-   const open=tasks().filter(t=>!t.done)
+   const open=tasks().filter(t=>!t.done&&t.due)
    if(!open.length)next.innerHTML=icon('calendar')+'Keine Aufgaben geplant.'
    for(const t of open.slice(0,2)){
      const b=document.createElement('button')

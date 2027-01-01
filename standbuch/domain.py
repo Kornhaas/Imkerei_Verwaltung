@@ -32,6 +32,7 @@ def parse(data):
         )
         for step in v["steps"]:
             require(isinstance(step, dict) and text(step.get("task"), 160))
+            require(type(step.get("after", False)) is bool and (not step.get("after") or pending))
             n = step["days"]
             require(type(n) is int)
             pending.append((v["method"], step["task"], start if n == 0 else follow_up(start, n)))
