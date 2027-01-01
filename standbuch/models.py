@@ -166,3 +166,14 @@ class Clearance(models.Model):
     record = models.OneToOneField(Medicine, on_delete=models.PROTECT)
     day = models.DateField()
     note = models.CharField(max_length=500)
+
+
+class HoneyEvent(models.Model):
+    owner = models.ForeignKey("auth.User", on_delete=models.PROTECT)
+    request_id = models.UUIDField()
+    data = models.JSONField()
+    placements = models.JSONField(default=list)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["owner", "request_id"], name="honey_once")]
