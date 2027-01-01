@@ -27,7 +27,7 @@ function stockCard(message=''){
  <div id="more"></div>
  <div class="save"><button>Übernehmen</button><button>Übernehmen & weiter →</button></div>
  <small>Nur in dieser Sitzung · Weiter wechselt zum nächsten Volk.</small>
- <h2 style="margin-top:22px">Verlauf · Volk 0${hive+1}</h2><div id="history"></div></div>`
+ <h2 style="margin-top:22px">Verlauf · ${volk(hive)}</h2><div id="history"></div></div>`
  const $=s=>view.querySelector(s)
  const date=$('input')
  date.value=current.date
@@ -41,7 +41,7 @@ function stockCard(message=''){
    parent.append(el)
    return el
  }
- drafts.forEach((d,i)=>button($('.hives'),'Volk 0'+(i+1),()=>{hive=i;stockCard()},hive===i))
+ colonyIndices().forEach(i=>button($('.hives'),volk(i),()=>{hive=i;stockCard()},hive===i))
  activities.forEach((name,i)=>{
    const tab=button($('.modes'),name,()=>{activity=i;history.replaceState(null,'',i===3?'#stockkarte':'#durchsicht');stockCard()},i===activity)
    tab.insertAdjacentHTML('afterbegin',icon(['check','jar','book','crown'][i]))
@@ -130,7 +130,7 @@ function stockCard(message=''){
    })
  }
  if(profile){
-   heading(left,'Königin','Woher stammt die Königin dieses Volks?')
+   heading(left,'Königin',connected?'Notizen zur Königin. Wechsel bitte in den Stammdaten erfassen.':'Woher stammt die Königin dieses Volks?')
    const annual=document.createElement('div')
    left.append(annual)
    yearButtons(annual)
@@ -186,9 +186,15 @@ function stockCard(message=''){
    for(const key of ['Stand / Flurnummer','Lieferant mit Anschrift','Belegnummer','Tierarzt mit Anschrift, falls nötig','Blattnummer','Halter mit Anschrift'])input(right,key)
  }
  if(!profile)input(extra('Notiz / Diktat'),'Anmerkungen','note')
- const prefix='Volk 0'+(hive+1)+' · '
+ if(connected){
+   const summary=document.createElement('small')
+   const c=assets('colony').find(c=>c.number===hive+1)
+   summary.textContent=c.name+' · '+placementText(c.history[0])
+   $('.hives').before(summary)
+ }
+ const prefix=volk(hive)+' · '
  const records=profile?versions.map(v=>v.date+'\n'+Object.entries(v.data).map(([k,val])=>k+': '+val).join('\n')):logs[1].filter(s=>s.startsWith(prefix))
- if(profile)$('.save ~ h2').textContent='Stockkartenverlauf · Volk 0'+(hive+1)
+ if(profile)$('.save ~ h2').textContent='Stockkartenverlauf · '+volk(hive)
  $('#history').textContent=records.length?'':'Noch keine Einträge.'
  records.forEach(msg=>{const a=document.createElement('article');a.textContent=msg;$('#history').append(a)})
  if(connected){
@@ -238,7 +244,7 @@ function stockCard(message=''){
    }
    }
    delete current[activity]
-   if(next){hive=(hive+1)%drafts.length;drafts[hive].date??=current.date}
+   if(next){hive=colonyIndices()[(colonyIndices().indexOf(hive)+1)%colonyIndices().length];drafts[hive].date??=current.date}
    stockCard(prefix+activities[activity]+' übernommen.')
    window.scrollTo(0,0)
  }

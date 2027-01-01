@@ -14,7 +14,7 @@ const symbols={
 function icon(name){
  return '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="'+symbols[name]+'"/></svg>'
 }
-const routes=['stand','durchsicht','honigbuch','bestandsbuch','haus','planer']
+const routes=['stand','durchsicht','honigbuch','bestandsbuch','haus','planer','stamm']
 function navigate(p,create=false,start){
  if(p===1)activity=0
  const hash='#'+routes[p]
@@ -24,12 +24,12 @@ function navigate(p,create=false,start){
 function route(){
  const key=location.hash.slice(1)
  activity=key==='stockkarte'?3:0
- show(key==='stockkarte'?1:Math.max(0,routes.indexOf(key)))
+ show(key==='stockkarte'?1:key==='stamm'&&!connected?0:Math.max(0,routes.indexOf(key)))
 }
 function renderNav(p){
- const names=['hive','check','jar','book','house','calendar']
+ const names=['hive','check','jar','book','house','calendar','crown']
  document.title=pages[p]+' · Standbuch'
- document.querySelector('nav').innerHTML=[0,1,5,2,3,4].map(i=>`<button onclick="navigate(${i})" ${p===i?'aria-current="page"':''} aria-label="${pages[i]}">${icon(names[i])}<span>${pages[i]}</span><em>${['Stand','Völker','Honig','Bestand','Laden','Planer'][i]}</em></button>`).join('')
+ document.querySelector('nav').innerHTML=(connected?[0,1,5,2,3,4,6]:[0,1,5,2,3,4]).map(i=>`<button onclick="navigate(${i})" ${p===i?'aria-current="page"':''} aria-label="${pages[i]}">${icon(names[i])}<span>${pages[i]}</span><em>${['Stand','Völker','Honig','Bestand','Laden','Planer','Daten'][i]}</em></button>`).join('')
  window.scrollTo(0,0)
 }
 const weights=[[41.2,41.6,41.4,42,42.4,42.2,42.8],[36,35.9,36.4,36.1,36.8,37.3,37.1],[43,43.2,44,44.1,44.6,45,45.9],[]]
@@ -49,13 +49,25 @@ function chart(data){
 }
 function dashboard(){
  view.innerHTML=`<div class="row heading"><h1>Bienenstand</h1><button onclick="navigate(1)">${icon('plus')} Durchsicht</button></div>
- <div class="grid">${weights.map((a,i)=>`<button class="card" aria-pressed="${i===hive}" onclick="selectHive(${i})">
- ${icon('hive')}<span>Volk 0${i+1}</span><strong>${a.length?kg(a[6]):'—'}</strong>
- <small>${a.length?((a[6]>a[5]?'+':'')+kg(a[6]-a[5])+' / Tag'):'Ohne Messwert'}</small></button>`).join('')}</div>
+ <div class="grid">${colonyIndices().map(i=>{const a=weights[i]||[];return `<button class="card" aria-pressed="${i===hive}" onclick="selectHive(${i})">
+ ${icon('hive')}<span>${volk(i)}</span><strong>${a.length?kg(a[6]):'—'}</strong>
+ <small>${a.length?((a[6]>a[5]?'+':'')+kg(a[6]-a[5])+' / Tag'):'Ohne Messwert'}</small></button>`}).join('')}</div>
  <div class="overview"><section id="weight"></section>
  <section class="todo"><h2>${icon('calendar')} Aufgaben</h2><div id="next"></div><button onclick="navigate(5,true)">Maßnahme planen</button></section></div>
  <div class="facts"><section><h2>${icon('temp')} Klima · Stock 3</h2><b>28,4 °C</b><b>62 %</b></section>
  <section><h2>${icon('flower')} Trachtbeobachtung</h2><b>Apfelblüte</b></section></div>`
+ if(connected){
+   const cards=view.querySelectorAll('.card')
+   colonyIndices().forEach((i,j)=>{
+     const c=assets('colony').find(c=>c.number===i+1)
+     if(c.name!==volk(i))cards[j].querySelector('span').textContent=volk(i)+' · '+c.name
+   })
+   if(!cards.length){
+     view.querySelector('.grid').innerHTML='<button onclick="navigate(6)">+ Erstes Volk anlegen</button>'
+     view.querySelector('.heading button').hidden=true
+     view.querySelector('.todo>button').hidden=true
+   }
+ }
  selectHive(hive)
  const next=document.querySelector('#next')
  try{
@@ -64,7 +76,7 @@ function dashboard(){
    for(const t of open.slice(0,2)){
      const b=document.createElement('button')
      b.className='muted'
-     b.textContent=taskStatus(t)+' · '+prettyDay(t.due)+' · Volk 0'+(t.hive+1)+'\n'+t.task
+     b.textContent=taskStatus(t)+' · '+prettyDay(t.due)+' · '+volk(t.hive)+'\n'+t.task
      b.onclick=()=>navigate(5)
      next.append(b)
    }
@@ -72,6 +84,6 @@ function dashboard(){
 }
 function selectHive(i){
  hive=i
- view.querySelectorAll('.card').forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)))
- document.querySelector('#weight').innerHTML='<h2>Stockgewicht · Volk 0'+(i+1)+'</h2>'+chart(weights[i])
+ view.querySelectorAll('.card').forEach((el,j)=>el.setAttribute('aria-pressed',String(colonyIndices()[j]===i)))
+ document.querySelector('#weight').innerHTML=colonyIndices().length?'<h2>Stockgewicht · '+volk(i)+'</h2>'+chart(weights[i]||[]):'Lege dein erstes Volk unter Stammdaten an.'
 }

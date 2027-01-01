@@ -3,14 +3,14 @@
 <title>Standbuch · Imkerei</title>
 <link rel="stylesheet" href="stock.css"><link rel="stylesheet" href="app.css">
 <script src="plan.js"></script><script src="stock.js"></script><script src="ui.js"></script>
-<!-- session --><script src="server.js"></script><script src="shelf.js"></script>
+<!-- session --><script src="inventory.js"></script><script src="server.js"></script><script src="shelf.js"></script>
 <header><div class="brand">Standbuch</div><nav aria-label="Hauptmenü"></nav>
 <div class="demo"><strong>Lokale Vorschau</strong><small>Beispieldaten · keine Cloud</small></div></header>
 <main><div class="mobileDemo">Lokale Vorschau · Beispieldaten</div><div id="view"></div><small class="notice">Vorschau · Nur Stockkarten und Aufgaben bleiben in diesem Browser gespeichert. Bitte keine echten Nachweise eingeben.</small></main>
 <script>
 document.querySelector('.brand').insertAdjacentHTML('afterbegin',icon('bee'))
 document.querySelector('.demo strong').insertAdjacentHTML('afterbegin',icon('pc'))
-const pages=['Bienenstand','Völkerkontrolle','Honigbuch','Bestandsbuch','Häuschen','Planer'], logs=pages.map(()=>[]),view=document.querySelector('#view')
+const pages=['Bienenstand','Völkerkontrolle','Honigbuch','Bestandsbuch','Häuschen','Planer','Stammdaten'], logs=pages.map(()=>[]),view=document.querySelector('#view')
 let hive=0,page=0
 const pendingForms={}
 
@@ -28,6 +28,11 @@ const fields=[[],[],
 function show(p,create=false,start){
 page=p
 renderNav(p)
+if(connected&&!colonyIndices().length&&[1,2,3,5].includes(p)&&!(p===5&&!create)){
+ view.innerHTML='<h1>Kein aktives Volk</h1><button onclick="navigate(6)">Volk anlegen</button>'
+ return
+}
+if(p===6&&connected)return inventory()
 if(p===5)return planner(create,start)
 if(p===1)return stockCard()
 if(!p)return dashboard()

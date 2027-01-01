@@ -19,7 +19,7 @@ def text(value, size):
 def parse(data):
     require(isinstance(data, dict) and set(data) == {"id", "date", "hive", "kind", "values"})
     hive, kind, v = data["hive"], data["kind"], data["values"]
-    require(type(hive) is int and 1 <= hive <= 4)
+    require(type(hive) is int and 1 <= hive <= 2147483647)
     require(isinstance(v, dict) and 0 < len(v) <= 60)
     start = date.fromisoformat(data["date"])
     key = UUID(data["id"])

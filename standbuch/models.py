@@ -3,10 +3,93 @@ import uuid
 from django.db import models
 
 
+class Asset(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    owner = models.ForeignKey("auth.User", on_delete=models.PROTECT)
+    name = models.CharField(max_length=100)
+    notes = models.TextField(blank=True)
+    version = models.PositiveIntegerField(default=1)
+    archived = models.BooleanField(default=False)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        abstract = True
+        constraints = [
+            models.UniqueConstraint(
+                models.functions.Lower("name"), "owner", name="%(class)s_name_owner"
+            )
+        ]
+
+
+class Apiary(Asset):
+    location = models.CharField(max_length=250, blank=True)
+    registration = models.CharField(max_length=100, blank=True)
+
+
+class Box(Asset):
+    system = models.CharField(max_length=100, blank=True)
+    serial = models.CharField(max_length=100, blank=True)
+
+
+class Queen(Asset):
+    year = models.PositiveSmallIntegerField(null=True)
+    origin = models.CharField(max_length=100, blank=True)
+    breeder = models.CharField(max_length=200, blank=True)
+    lineage = models.CharField(max_length=100, blank=True)
+    mother = models.ForeignKey("self", on_delete=models.PROTECT, null=True)
+    marked = models.BooleanField(null=True)
+
+
+class Colony(Asset):
+    number = models.PositiveIntegerField()
+    started = models.DateField(null=True)
+    origin = models.CharField(max_length=32, default="unknown")
+    parent = models.ForeignKey(
+        "self", on_delete=models.PROTECT, null=True, related_name="offspring"
+    )
+    ended = models.DateField(null=True)
+    reason = models.CharField(max_length=32, blank=True)
+    target = models.ForeignKey("self", on_delete=models.PROTECT, null=True, related_name="merged")
+
+    class Meta(Asset.Meta):
+        constraints = Asset.Meta.constraints + [
+            models.UniqueConstraint(fields=["owner", "number"], name="colony_number"),
+            models.CheckConstraint(
+                condition=models.Q(ended__gte=models.F("started")), name="colony_dates"
+            ),
+        ]
+
+
+class Placement(models.Model):
+    colony = models.ForeignKey(Colony, on_delete=models.PROTECT, related_name="history")
+    apiary = models.ForeignKey(Apiary, on_delete=models.PROTECT, null=True)
+    box = models.ForeignKey(Box, on_delete=models.PROTECT, null=True)
+    queen = models.ForeignKey(Queen, on_delete=models.PROTECT, null=True)
+    start = models.DateField(null=True)
+    end = models.DateField(null=True)
+    notes = models.TextField(blank=True)
+    recorded = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(end__gte=models.F("start")), name="placement_dates"
+            ),
+            *[
+                models.UniqueConstraint(
+                    fields=[field], condition=models.Q(end__isnull=True), name="current_" + field
+                )
+                for field in ("colony", "queen", "box")
+            ],
+        ]
+
+
 class Entry(models.Model):
+    colony = models.ForeignKey(Colony, on_delete=models.PROTECT)
+    placement = models.ForeignKey(Placement, on_delete=models.PROTECT)
     owner = models.ForeignKey("auth.User", on_delete=models.PROTECT)
     request_id = models.UUIDField()
-    hive = models.PositiveSmallIntegerField()
+
     date = models.DateField()
     kind = models.CharField(max_length=32)
     values = models.JSONField()
@@ -15,7 +98,6 @@ class Entry(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["owner", "request_id"], name="entry_once"),
-            models.CheckConstraint(condition=models.Q(hive__range=(1, 4)), name="valid_hive"),
         ]
 
 

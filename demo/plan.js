@@ -46,9 +46,9 @@ function planner(create=false,start=localDay()){
    el('newPlan').textContent=open?'Schließen':'+ Maßnahme'
    el('newPlan').setAttribute('aria-expanded',String(open))
  }
- el('newPlan').onclick=()=>togglePlan(el('plan').hidden)
+ el('newPlan').onclick=()=>colonyIndices().length?togglePlan(el('plan').hidden):navigate(6)
  togglePlan(create)
- drafts.forEach((_,i)=>el('colony').add(new Option('Volk 0'+(i+1),i,false,i===hive)))
+ colonyIndices().forEach(i=>el('colony').add(new Option(volk(i),i,false,i===hive)))
  el('start').value=start
  for(const name of ['Königin käfigen','Totale Brutentnahme','Schwammtuch','Eigene Methode']){
    const b=document.createElement('button')
@@ -92,7 +92,7 @@ function planner(create=false,start=localDay()){
    for(const t of list){
      const item=document.createElement('article')
      item.innerHTML='<strong></strong><h2></h2><small></small><div class="methods"><button></button><button class="muted">Kalender (.ics)</button><button class="muted">Löschen</button></div>'
-     item.querySelector('strong').textContent=taskStatus(t)+' · '+prettyDay(t.due)+' · Volk 0'+(t.hive+1)
+     item.querySelector('strong').textContent=taskStatus(t)+' · '+prettyDay(t.due)+' · '+volk(t.hive)
      item.querySelector('h2').textContent=t.task
      item.querySelector('small').textContent=t.method+' · Start '+prettyDay(t.start)+' · Tag '+t.days+(t.done?' · Erledigt am '+prettyDay(t.done):'')
      const [done,cal,remove]=item.querySelectorAll('button')
@@ -128,7 +128,7 @@ function exportTask(t){
  const when=t.due.replaceAll('-','')
  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Standbuch//Planer//DE','BEGIN:VEVENT','UID:'+t.id+'@standbuch',
    'DTSTAMP:'+stamp,'DTSTART:'+when+'T090000','DTEND:'+when+'T091500',
-   'SUMMARY:Volk 0'+(t.hive+1)+' - '+clean(t.task),'DESCRIPTION:'+clean(t.method),
+   'SUMMARY:'+volk(t.hive)+' - '+clean(t.task),'DESCRIPTION:'+clean(t.method),
    'BEGIN:VALARM','TRIGGER:-PT15M','ACTION:DISPLAY','DESCRIPTION:Standbuch','END:VALARM','END:VEVENT','END:VCALENDAR','']
  const link=document.createElement('a')
  link.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/calendar;charset=utf-8'}))
