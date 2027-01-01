@@ -115,3 +115,26 @@ class Task(models.Model):
     notified = models.DateTimeField(null=True)
     done = models.DateField(null=True)
     version = models.PositiveIntegerField(default=0)
+
+
+class Sensor(models.Model):
+    owner = models.ForeignKey("auth.User", on_delete=models.PROTECT)
+    entity = models.CharField(max_length=150)
+    metric = models.CharField(max_length=30)
+    placement = models.ForeignKey(Placement, null=True, on_delete=models.PROTECT)
+    bound = models.DateTimeField(null=True)
+    version = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["owner", "entity"], name="one_sensor")]
+
+
+class Reading(models.Model):
+    sensor = models.ForeignKey(Sensor, on_delete=models.PROTECT)
+    at = models.DateTimeField()
+    value = models.FloatField(null=True)
+    quality = models.CharField(max_length=20)
+    placement = models.ForeignKey(Placement, null=True, on_delete=models.PROTECT)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["sensor", "at"], name="one_reading")]

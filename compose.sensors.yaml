@@ -1,0 +1,18 @@
+services:
+  sensors:
+    image: standbuch:local
+    command: ["python","manage.py","import_sensors","--loop"]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?}
+    depends_on:
+      web:
+        condition: service_started
+    secrets: [ha]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    restart: on-failure
+secrets:
+  ha:
+    file: ${HOME_ASSISTANT_FILE:?}

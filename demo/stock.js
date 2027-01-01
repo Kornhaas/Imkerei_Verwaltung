@@ -185,7 +185,11 @@ function stockCard(message=''){
    heading(right,'Nachweise','Volk und Anwendungsdatum werden oben ausgewählt.')
    for(const key of ['Stand / Flurnummer','Lieferant mit Anschrift','Belegnummer','Tierarzt mit Anschrift, falls nötig','Blattnummer','Halter mit Anschrift'])input(right,key)
  }
- if(!profile)input(extra('Notiz / Diktat'),'Anmerkungen','note')
+ if(!profile){
+   const note=extra('Notiz / Diktat')
+   if(activity===0)input(note,'Tracht')
+   input(note,'Anmerkungen','note')
+ }
  if(connected){
    const summary=document.createElement('small')
    const c=assets('colony').find(c=>c.number===hive+1)

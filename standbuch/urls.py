@@ -14,6 +14,7 @@ from django.views.decorators.http import require_GET, require_POST
 from .domain import parse, require
 from .models import Colony, Entry, Task
 from .reminders import toggle
+from .sensors import sensors
 from .stock import at_date, lock_owner, stock
 
 
@@ -148,6 +149,7 @@ urlpatterns = [
     path("login/", LoginView.as_view(template_name="login.html")),
     path("logout/", LogoutView.as_view()),
     path("api/stock/", stock),
+    path("api/sensors/", sensors),
     path("api/state/", state),
     path("api/entries/", record),
     path("api/tasks/<uuid:pk>/", change_task),

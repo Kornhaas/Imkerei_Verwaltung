@@ -147,3 +147,5 @@ article{white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px solid var(--l
 #editor{scroll-margin:20px}
 [hidden]{display:none!important}
 @media(max-width:940px){nav:has(button:nth-child(7)){grid-template-columns:repeat(7,1fr)}}
+
+.facts section:has(small){display:block;overflow-wrap:anywhere}
