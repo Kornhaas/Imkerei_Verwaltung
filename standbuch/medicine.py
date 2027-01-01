@@ -2,10 +2,12 @@ import json
 from base64 import b64decode
 from datetime import date, timedelta
 from hashlib import sha256
+from zipfile import ZipFile
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.http import HttpResponse, JsonResponse
+from django.template.loader import render_to_string
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
@@ -64,6 +66,9 @@ def archive(user):
             created=m.created,
             checksum=m.checksum,
             extension=m.extension,
+            original=m.entry.values,
+            placement=m.entry.placement_id,
+            release_note=m.clearance.note if hasattr(m, "clearance") else "",
             released=m.clearance.day if hasattr(m, "clearance") else None,
         )
         for m in items
@@ -157,7 +162,6 @@ def release(request, pk):
 @never_cache
 def export(request):
     from tempfile import SpooledTemporaryFile
-    from zipfile import ZipFile
 
     from django.http import FileResponse
 
@@ -165,14 +169,25 @@ def export(request):
         return HttpResponse(status=401)
     items = archive(request.user)
     out = SpooledTemporaryFile(max_size=4 * 1024 * 1024)
+    replaced = {r["previous"] for r in items}
+    rows = [dict(r, fields=list(r["values"].items()), replaced=r["id"] in replaced) for r in items]
+    try:
+        write_archive(out, items, rows, request.user)
+    except ValueError:
+        out.close()
+        return HttpResponse("Belegprüfung fehlgeschlagen. Archiv prüfen.", status=409)
+    out.seek(0)
+    return FileResponse(out, as_attachment=True, filename="Bestandsbuch.zip")
+
+
+def write_archive(out, items, rows, user):
     with ZipFile(out, "w") as package:
+        package.writestr("Bestandsbuch.html", render_to_string("archive.html", {"rows": rows}))
         package.writestr(
             "Bestandsbuch.json", json.dumps(items, ensure_ascii=False, indent=2, default=str)
         )
         for item in items:
-            m = owned(request.user).get(pk=item["id"])
+            m = owned(user).get(pk=item["id"])
             if sha256(m.proof).hexdigest() != m.checksum:
                 raise ValueError("Invalid archive checksum")
             package.writestr(f"{m.id}.{m.extension}", bytes(m.proof))
-    out.seek(0)
-    return FileResponse(out, as_attachment=True, filename="Bestandsbuch.zip")

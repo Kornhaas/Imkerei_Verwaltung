@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Bestandsbuch · Standbuch</title>
+<style>body{font:16px/1.45 system-ui;max-width:48rem;margin:2rem auto;padding:0 1rem;color:#153e34}article{border-top:2px solid;padding-block:1rem;overflow-wrap:anywhere}table{width:100%;border-collapse:collapse}th,td{text-align:left;vertical-align:top;padding:.35rem;border-bottom:1px solid #ccc;white-space:pre-wrap}th{width:38%}p{white-space:pre-wrap}@media print{body{font-size:10pt}article+article{break-before:page}tr{break-inside:avoid}}</style>
+</head><body>
+<h1>Bestandsbuch</h1>
+<p>Abgeschlossene Nachweise mit allen Fassungen · Export vom {% now "d.m.Y H:i" %}</p>
+{% for row in rows %}
+<article><h2>Volk {{ row.hive }} · {{ row.date|date:"d.m.Y" }}</h2>
+<p>Nachweis {{ row.id }} · erfasst am {{ row.created|date:"d.m.Y H:i" }}</p>
+{% if row.replaced %}<strong>Durch eine spätere Fassung ersetzt</strong>{% endif %}
+{% if row.previous %}<p>Berichtigung von {{ row.previous }} · {{ row.reason }}</p>{% endif %}
+<table>{% for key,value in row.fields %}<tr><th>{{ key }}</th><td>{{ value }}</td></tr>{% endfor %}</table>
+<p>Früheste Prüfung am {{ row.until|date:"d.m.Y" }}</p>
+{% if row.released %}<p>Freigabe dieser Fassung am {{ row.released|date:"d.m.Y" }} · {{ row.release_note }}</p>{% else %}<p>Keine Freigabe für diese Fassung</p>{% endif %}
+<p><a href="{{ row.id }}.{{ row.extension }}">Beleg öffnen</a> · SHA-256 {{ row.checksum }}</p>
+</article>{% empty %}<p>Keine abgeschlossenen Nachweise.</p>{% endfor %}
+</body></html>
