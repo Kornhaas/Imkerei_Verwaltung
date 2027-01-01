@@ -83,6 +83,10 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build -f Dockerfile.server -t standbuch:test .
+      - name: Smoke test runtime without package installer
+        run: |
+          docker run --rm -e STANDBUCH_TEST_SQLITE=1 -e DJANGO_SECRET_KEY=ci-only standbuch:test python manage.py test
+          docker run --rm standbuch:test python -c "import importlib.util as u; assert not u.find_spec('pip')"
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: standbuch:test

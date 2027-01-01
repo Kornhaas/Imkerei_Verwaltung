@@ -2,7 +2,8 @@ FROM python:3.13-slim-bookworm@sha256:e7eb637a371cde6969075753238611dfda78dc9eee
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 COPY requirements.txt .
-RUN pip install --no-cache-dir --require-hashes -r requirements.txt
+RUN pip install --no-cache-dir --require-hashes -r requirements.txt && python -m pip uninstall -y pip
+RUN python -c "import shutil,ensurepip,pathlib; shutil.rmtree(pathlib.Path(ensurepip.__file__).parent)"
 COPY manage.py .
 COPY standbuch standbuch
 COPY demo demo
