@@ -1,0 +1,102 @@
+import json
+
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import LoginView, LogoutView
+from django.db import transaction
+from django.http import JsonResponse
+from django.shortcuts import render
+from django.urls import path
+from django.utils import timezone
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_POST
+
+from .domain import parse, require
+from .models import Entry, Task
+
+
+@never_cache
+@login_required
+def home(request):
+    return render(request, "index.html", {"server": True})
+
+
+def error(code):
+    return JsonResponse({"error": code}, status=code)
+
+
+@never_cache
+@require_GET
+def state(request):
+    if not request.user.is_authenticated:
+        return error(401)
+    rows = Entry.objects.filter(owner=request.user).order_by("-created")
+    items = Task.objects.filter(entry__owner=request.user).select_related("entry").order_by("due")
+    return JsonResponse(
+        {
+            "entries": list(rows.values("request_id", "hive", "date", "kind", "values")),
+            "tasks": [
+                dict(
+                    id=t.id,
+                    hive=t.entry.hive - 1,
+                    method=t.method,
+                    task=t.task,
+                    start=t.entry.date,
+                    due=t.due,
+                    days=(t.due - t.entry.date).days,
+                    done=t.done,
+                    version=t.version,
+                )
+                for t in items
+            ],
+        }
+    )
+
+
+@require_POST
+@transaction.atomic
+def record(request):
+    if not request.user.is_authenticated:
+        return error(401)
+    try:
+        key, fields, pending = parse(json.loads(request.body))
+    except (ValueError, TypeError, KeyError, AttributeError, OverflowError):
+        return error(400)
+    entry, new = Entry.objects.get_or_create(owner=request.user, request_id=key, defaults=fields)
+    if new:
+        Task.objects.bulk_create(
+            [Task(entry=entry, method=m, task=t, due=d) for m, t, d in pending]
+        )
+    elif any(getattr(entry, k) != v for k, v in fields.items()):
+        return error(409)
+    return JsonResponse({"id": key}, status=201 if new else 200)
+
+
+@require_POST
+@transaction.atomic
+def change_task(request, pk):
+    if not request.user.is_authenticated:
+        return error(401)
+    try:
+        data = json.loads(request.body)
+        require(type(data["version"]) is int and type(data["done"]) is bool)
+    except (ValueError, TypeError, KeyError):
+        return error(400)
+    task = Task.objects.select_for_update().filter(pk=pk, entry__owner=request.user).first()
+    if not task:
+        return error(404)
+    if task.version != data["version"]:
+        return error(409)
+    task.done = timezone.localdate() if data["done"] else None
+    task.version += 1
+    task.save()
+    return JsonResponse({"version": task.version})
+
+
+urlpatterns = [
+    path("", home),
+    path("login/", LoginView.as_view(template_name="login.html")),
+    path("logout/", LogoutView.as_view()),
+    path("api/state/", state),
+    path("api/entries/", record),
+    path("api/tasks/<uuid:pk>/", change_task),
+]
