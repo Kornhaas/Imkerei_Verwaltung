@@ -38,3 +38,9 @@ uv run coverage report --fail-under=90
 ```
 
 SQLite nur als schneller lokaler Test. GitHub Actions prüft PostgreSQL, Chromium, Migrationen, Python-Qualität, JavaScript-Syntax, Python-Abhängigkeiten, CodeQL und Container. Bei Pull Requests kommt die Abhängigkeitsprüfung hinzu. Bei Lockfile-Updates auch `uv export --no-dev --frozen --no-emit-project -o requirements.txt` ausführen. Für Releases veröffentlicht der Workflow das gescannte Image nach erfolgreichen Prüfjobs bei einem v-Tag in GHCR. Keine automatische Installation auf einem privaten Host.
+
+## Maßnahmentermine
+
+Schritte beziehen sich entweder auf das Startdatum oder auf die tatsächliche Erledigung ihres direkten Vorgängers (Berliner Kalendertag). Ohne bestätigten Vorgänger bleibt der Termin offen. Wiederöffnen sperrt den nächsten Schritt erneut. Ein bereits erledigter Nachfolger verhindert das Wiederöffnen.
+
+Der optionale Dienst in compose.telegram.yaml benötigt in der privaten Umgebung TELEGRAM_OWNER (Benutzername), TELEGRAM_CHAT (private numerische Chat-ID), TELEGRAM_TOKEN_FILE (Pfad zur Token-Datei außerhalb des Projekts) und TELEGRAM_ENABLED=yes. Nur nach Freigabe mit beiden Compose-Dateien starten. Ab 08 Uhr prüft der Dienst alle fünf Minuten. Er übermittelt lediglich Volksnummer und Fälligkeitsdatum. Drei erfolglose Versuche werden im Planer angezeigt. Erledigte, blockierte und archivierte Völker erhalten keine Erinnerungen. Bei Verbindungsabbruch nach Annahme durch Telegram sind doppelte Nachrichten möglich. Ohne Dienst bleiben Aufgaben und Kalenderexport verfügbar.

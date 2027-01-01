@@ -88,3 +88,25 @@ class PlannerTests(TestCase):
         response.read.return_value = b'{"ok":false}'
         with self.assertRaises(OSError):
             telegram("test", "123", "Beispiel")
+
+    def test_command_is_opt_in(self):
+        from django.core.management import CommandError, call_command
+
+        with (
+            patch.dict("os.environ", {"TELEGRAM_ENABLED": "no"}),
+            patch("standbuch.management.commands.reminders.dispatch") as send,
+        ):
+            call_command("reminders")
+            send.assert_not_called()
+        env = {"TELEGRAM_ENABLED": "yes", "TELEGRAM_OWNER": "eins", "TELEGRAM_CHAT": "-123"}
+        with patch.dict("os.environ", env), patch("pathlib.Path.read_text", return_value="example"):
+            with self.assertRaises(CommandError):
+                call_command("reminders")
+            with (
+                patch.dict("os.environ", {"TELEGRAM_CHAT": "123"}),
+                patch("standbuch.management.commands.reminders.dispatch") as send,
+                patch("standbuch.management.commands.reminders.timezone.localtime") as clock,
+            ):
+                clock.return_value.hour = 9
+                call_command("reminders")
+                send.assert_called_once()
