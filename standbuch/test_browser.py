@@ -77,6 +77,11 @@ class Journey(StaticLiveServerTestCase):
             page.fill("[data-source=S01]", "1000")
             page.get_by_role("button", name="Buchen").click()
             page.get_by_text("L01 · Wald · 2 Lager", exact=False).wait_for()
+            with page.expect_popup() as report:
+                page.get_by_role("link", name="Druckansicht").click()
+            report.value.get_by_text("2 × 500 g", exact=False).wait_for()
+            self.assertLessEqual(report.value.evaluate("document.documentElement.scrollWidth"), 375)
+            report.value.close()
             page.get_by_role("button", name="Häuschen").click()
             page.get_by_role("button", name="Nachfüllen").click()
             page.fill("[name=count]", "2")

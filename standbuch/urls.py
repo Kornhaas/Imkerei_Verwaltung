@@ -16,6 +16,7 @@ from django.views.generic import TemplateView
 from .domain import parse, require
 from .field import context as field_context
 from .honey import honey
+from .honey_report import report
 from .login import LimitedLogin
 from .medicine import attachment, export, medicines, release
 from .models import Colony, Entry, Task
@@ -184,6 +185,8 @@ urlpatterns = [
     path("api/medicines/<uuid:pk>/release/", release),
     path("api/stock/", stock),
     path("api/honey/", honey),
+    path("honigbuch/", report),
+    path("honigbuch/export/", report, {"download": True}),
     path("api/sensors/", sensors),
     path("api/state/", state),
     path("api/entries/", record),

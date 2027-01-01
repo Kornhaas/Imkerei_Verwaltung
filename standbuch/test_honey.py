@@ -144,3 +144,46 @@ class HoneyTests(TestCase):
             content_type="application/json",
         )
         self.assertEqual(r.status_code, 409)
+
+    def test_print_and_export(self):
+        import io
+        import json
+        import zipfile
+
+        self.mix()
+        self.post("harvest", "S03", grams=1000, hives=[4], water=17.2, variety="Wald")
+        self.post(
+            "fill",
+            "L02",
+            sources={"S03": 1000},
+            count=2,
+            size=500,
+            mhd="2027-01-01",
+            price=750,
+            labels="QE-1 bis QE-2",
+        )
+        self.post("block", "S01", note="<Sperre>")
+        url = "/honigbuch/"
+        r = self.client.get(url)
+        self.assertContains(r, "24000 g", count=1)
+        for label in [
+            "S01, S02",
+            "17,2 %",
+            "QE-1 bis QE-2",
+            "Rest im Sieb",
+            "&lt;Sperre&gt;",
+            "Gesperrt",
+            "19 × 500 g",
+            "01.01.2027",
+        ]:
+            self.assertContains(r, label)
+        self.assertIn("no-store", r["Cache-Control"])
+        out = self.client.get(url + "export/")
+        with zipfile.ZipFile(io.BytesIO(out.content)) as z:
+            self.assertIn("Honigbuch.html", z.namelist())
+            self.assertEqual(json.loads(z.read("Honigbuch.json"))["events"], self.read()["events"])
+        self.client.force_login(get_user_model().objects.create_user("zwei"))
+        self.assertNotContains(self.client.get(url), "S01")
+        self.client.logout()
+        for path in [url, url + "export/"]:
+            self.assertEqual(self.client.get(path).status_code, 302)
