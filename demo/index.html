@@ -42,7 +42,7 @@ let label=document.createElement('label');label.textContent=name
 let options=name==='Sorte'?Object.keys(shelf):name==='Vorgang'?['Nachfüllen','Zählbestand','Bruch','Rücknahme']:null
 let el=document.createElement(options?'select':name.startsWith('Notiz')?'textarea':'input')
 if(options){options.forEach(o=>el.add(new Option(o,o)));}
-else if(/datum|MHD|Kontrolle$/i.test(name))el.type='date'
+else if(/(datum|MHD|Kontrolle)$/i.test(name))el.type='date'
 else if(/^(Gläser|Anzahl Gläser|Dauer|Gebinde)/.test(name)){el.type='number';el.min=name==='Gläser'?0:1;el.required=true}
 el.name=name
 if(pendingForms[p]?.[name]!==undefined)el.value=pendingForms[p][name]
