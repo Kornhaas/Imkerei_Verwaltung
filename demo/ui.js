@@ -35,6 +35,7 @@ function renderNav(p){
 const weights=[[41.2,41.6,41.4,42,42.4,42.2,42.8],[36,35.9,36.4,36.1,36.8,37.3,37.1],[43,43.2,44,44.1,44.6,45,45.9],[]]
 function kg(x){return x.toFixed(1).replace('.',',')+' kg'}
 function chart(data){
+ if(data.some(v=>v==null))return '<p>Letzter Wert je Tag · Lücken sind keine Nullwerte.</p>'+data.map((v,i)=>'<small>'+prettyDay(afterDays(localDay(),i-6))+' · '+(v==null?'—':kg(v))+'</small>').join('')
  if(!data.length)return '<p>Für dieses Volk ist noch keine Waage zugeordnet.</p>'
  const low=Math.floor(Math.min(...data)),high=low+Math.ceil((Math.max(...data)-low+0.1)/2)*2
  const ys=data.map(n=>100-100*(n-low)/(high-low))
@@ -49,14 +50,13 @@ function chart(data){
 }
 function dashboard(){
  view.innerHTML=`<div class="row heading"><h1>Bienenstand</h1><button onclick="navigate(1)">${icon('plus')} Durchsicht</button></div>
- <div class="grid">${colonyIndices().map(i=>{const a=weights[i]||[];return `<button class="card" aria-pressed="${i===hive}" onclick="selectHive(${i})">
- ${icon('hive')}<span>${volk(i)}</span><strong>${a.length?kg(a[6]):'—'}</strong>
- <small>${a.length?((a[6]>a[5]?'+':'')+kg(a[6]-a[5])+' / Tag'):'Ohne Messwert'}</small></button>`}).join('')}</div>
+ <div class="grid">${colonyIndices().map(measurementCard).join('')}</div>
  <div class="overview"><section id="weight"></section>
  <section class="todo"><h2>${icon('calendar')} Aufgaben</h2><div id="next"></div><button onclick="navigate(5,true)">Maßnahme planen</button></section></div>
  <div class="facts"><section><h2>${icon('temp')} Klima · Stock 3</h2><b>28,4 °C</b><b>62 %</b></section>
  <section><h2>${icon('flower')} Trachtbeobachtung</h2><b>Apfelblüte</b></section></div>`
  if(connected){
+   sensorPanel()
    const cards=view.querySelectorAll('.card')
    colonyIndices().forEach((i,j)=>{
      const c=assets('colony').find(c=>c.number===i+1)
@@ -85,5 +85,5 @@ function dashboard(){
 function selectHive(i){
  hive=i
  view.querySelectorAll('.card').forEach((el,j)=>el.setAttribute('aria-pressed',String(colonyIndices()[j]===i)))
- document.querySelector('#weight').innerHTML=colonyIndices().length?'<h2>Stockgewicht · '+volk(i)+'</h2>'+chart(weights[i]||[]):'Lege dein erstes Volk unter Stammdaten an.'
+ document.querySelector('#weight').innerHTML=colonyIndices().length?'<h2>Stockgewicht · '+volk(i)+'</h2>'+chart(readings(i)):'Lege dein erstes Volk unter Stammdaten an.'
 }

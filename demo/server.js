@@ -12,6 +12,7 @@ async function api(url,data){
 async function refresh(){
  state=await api('/api/state/')
  state.stock=await api('/api/stock/')
+ state.sensors=(await api('/api/sensors/')).sensors
  for(const i of colonyIndices())drafts[i]??={}
  if(!colonyIndices().includes(hive))hive=colonyIndices()[0]??0
  logs.slice(0,4).forEach(list=>list.length=0)
@@ -49,7 +50,7 @@ async function persist(kind,index,date,values){
 async function boot(){
  if(connected){
    document.querySelector('.demo small').textContent='PostgreSQL · Testbetrieb'
-   document.querySelector('.mobileDemo').textContent='Testbetrieb · Beispielmesswerte'
+   document.querySelector('.mobileDemo').textContent='Testbetrieb · Sensordaten'
    document.querySelector('.demo strong').textContent='Standbuch Server'
    document.querySelector('.notice').textContent='Testsystem · Gewichte und Häuschen sind Beispiele. Keine amtlichen Nachweise.'
    try{await refresh()}catch{view.textContent='Serverdaten nicht verfügbar. Bitte neu anmelden.';return}
