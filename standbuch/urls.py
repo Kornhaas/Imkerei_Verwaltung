@@ -8,12 +8,12 @@ from django.http import JsonResponse
 from django.shortcuts import render
 from django.template.loader import render_to_string
 from django.urls import path
-from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
 from .domain import parse, require
 from .models import Colony, Entry, Task
+from .reminders import toggle
 from .stock import at_date, lock_owner, stock
 
 
@@ -68,7 +68,10 @@ def state(request):
                     task=t.task,
                     start=t.entry.date,
                     due=t.due,
-                    days=(t.due - t.entry.date).days,
+                    days=t.delay if t.previous_id else (t.due - t.entry.date).days,
+                    after=bool(t.previous_id),
+                    notified=t.notified,
+                    failed=t.attempts >= 3,
                     done=t.done,
                     version=t.version,
                 )
@@ -101,9 +104,20 @@ def record(request):
         return error(400)
     entry, new = Entry.objects.get_or_create(owner=request.user, request_id=key, defaults=fields)
     if new:
-        Task.objects.bulk_create(
-            [Task(entry=entry, method=m, task=t, due=d) for m, t, d in pending]
-        )
+        tasks = []
+        for i, (method, title, due) in enumerate(pending):
+            chained = entry.kind == "plan" and entry.values["steps"][i].get("after")
+            tasks.append(
+                Task(
+                    entry=entry,
+                    method=method,
+                    task=title,
+                    previous=tasks[-1] if chained else None,
+                    delay=(due - entry.date).days,
+                    due=None if chained else due,
+                )
+            )
+        Task.objects.bulk_create(tasks)
     elif any(getattr(entry, k) != v for k, v in fields.items()):
         return error(409)
     return JsonResponse({"id": key}, status=201 if new else 200)
@@ -124,9 +138,8 @@ def change_task(request, pk):
         return error(404)
     if task.version != data["version"]:
         return error(409)
-    task.done = timezone.localdate() if data["done"] else None
-    task.version += 1
-    task.save()
+    if not toggle(task, data["done"]):
+        return error(409)
     return JsonResponse({"version": task.version})
 
 

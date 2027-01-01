@@ -106,6 +106,12 @@ class Task(models.Model):
     entry = models.ForeignKey(Entry, on_delete=models.PROTECT)
     method = models.CharField(max_length=90)
     task = models.CharField(max_length=160)
-    due = models.DateField()
+    due = models.DateField(null=True)
+    previous = models.OneToOneField(
+        "self", related_name="following", on_delete=models.PROTECT, null=True
+    )
+    delay = models.PositiveSmallIntegerField(default=0)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    notified = models.DateTimeField(null=True)
     done = models.DateField(null=True)
     version = models.PositiveIntegerField(default=0)
