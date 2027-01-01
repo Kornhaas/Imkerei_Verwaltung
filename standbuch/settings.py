@@ -63,3 +63,10 @@ else:
             "PASSWORD": os.environ["POSTGRES_PASSWORD"],
         }
     }
+
+if os.getenv("STANDBUCH_PRODUCTION") == "1":
+    from .production import secure
+
+    role = os.environ["DB_USER"]
+    globals().update(secure(os.environ["STANDBUCH_HOST"], SECRET_KEY, role))
+    DATABASES["default"]["USER"] = role

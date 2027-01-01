@@ -1,7 +1,7 @@
 import json
 
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.views import LoginView, LogoutView
+from django.contrib.auth.views import LogoutView
 from django.db import transaction
 from django.db.models import F
 from django.http import JsonResponse
@@ -15,6 +15,7 @@ from django.views.generic import TemplateView
 from .domain import parse, require
 from .field import context as field_context
 from .honey import honey
+from .login import LimitedLogin
 from .medicine import attachment, export, medicines, release
 from .models import Colony, Entry, Task
 from .reminders import toggle
@@ -164,7 +165,7 @@ urlpatterns = [
         "sw.js", TemplateView.as_view(template_name="sw.js", content_type="application/javascript")
     ),
     path("", home),
-    path("login/", LoginView.as_view(template_name="login.html")),
+    path("login/", LimitedLogin.as_view()),
     path("logout/", LogoutView.as_view()),
     path("api/medicines/", medicines),
     path("api/medicines/export/", export),
