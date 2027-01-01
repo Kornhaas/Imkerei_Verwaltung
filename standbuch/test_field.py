@@ -45,6 +45,11 @@ class FieldTests(TestCase):
         self.assertEqual(submit(), 200)
         payload["id"] = str(uuid4())
         self.assertEqual(submit(), 409)
+        del payload["context"]
+        payload["expected"] = {"id": c["id"], "version": 1}
+        self.assertEqual(submit(), 409)
+        payload["expected"]["version"] = 2
+        self.assertEqual(submit(), 201)
         self.client.logout()
         self.assertEqual(self.client.get("/api/field/").status_code, 401)
 

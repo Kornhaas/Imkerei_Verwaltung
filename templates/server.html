@@ -1,1 +1,1 @@
-<form id="session" action="/logout/" method="post" style="text-align:right;padding:8px">{% csrf_token %}<strong>Testserver · {{ request.user.username }}</strong> <button>Abmelden</button></form>
+<form id="session" data-mode="{% if production %}production{% else %}test{% endif %}" action="/logout/" method="post" style="text-align:right;padding:8px">{% csrf_token %}<strong>{% if production %}Standbuch{% else %}Testserver{% endif %} · {{ request.user.username }}</strong> <button>Abmelden</button></form>

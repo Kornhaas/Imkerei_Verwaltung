@@ -27,7 +27,9 @@ async function refresh(){
  }
 }
 async function persist(kind,index,date,values){
- const data={kind,hive:index+1,date,values}
+ const colony=assets('colony').find(c=>c.number===index+1)
+ if(!colony){alert('Bitte zuerst ein Volk auswählen.');return false}
+ const data={kind,hive:index+1,date,values,expected:{id:colony.id,version:colony.version}}
  const body=JSON.stringify(data)
  if(pending&&pending.body!==body){
    alert('Vorheriges Speichern nicht bestätigt. Bitte erst den Stand neu laden oder dieselbe Eingabe wiederholen.')
@@ -49,10 +51,11 @@ async function persist(kind,index,date,values){
 }
 async function boot(){
  if(connected){
-   document.querySelector('.demo small').textContent='PostgreSQL · Testbetrieb'
-   document.querySelector('.mobileDemo').textContent='Testbetrieb · Sensordaten'
+   const production=document.querySelector('#session').dataset.mode==='production'
+   document.querySelector('.demo small').textContent=production?'PostgreSQL · Privat':'PostgreSQL · Testbetrieb'
+   document.querySelector('.mobileDemo').textContent=production?'Standbuch · Privat':'Testbetrieb · Sensordaten'
    document.querySelector('.demo strong').textContent='Standbuch Server'
-   document.querySelector('.notice').textContent='Testsystem · Keine automatische Produktionsfreigabe. Keine amtlichen Nachweise.'
+   document.querySelector('.notice').textContent=production?'Nachweise regelmäßig exportieren und unabhängig sichern.':'Testsystem · Keine automatische Produktionsfreigabe. Keine amtlichen Nachweise.'
    try{await refresh()}catch{view.textContent='Serverdaten nicht verfügbar. Bitte neu anmelden.';return}
  }
  window.addEventListener('popstate',route)

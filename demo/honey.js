@@ -7,6 +7,7 @@ async function honeyBook(shop=false){
  if(!shop){
    const old=view.querySelector('form').closest('section')
    const fold=document.createElement('details')
+   fold.hidden=!colonyIndices().length
    fold.innerHTML='<summary>Ergänzende Honigbuchnotiz ohne Bestandsänderung</summary>'
    old.before(fold);fold.append(old)
  }
@@ -28,6 +29,7 @@ async function honeyBook(shop=false){
  const panel=add(main,'div')
  for(const name of shop?['stock','sale','count','return','break','gift','opening','match']:['harvest','bulk','fill','block']){
    const b=add(bar,'button',movementNames[name]);b.className='muted'
+   if(name==='harvest'&&!colonyIndices().length)b.disabled=true
    b.onclick=()=>editor(name)
  }
  function editor(action){
