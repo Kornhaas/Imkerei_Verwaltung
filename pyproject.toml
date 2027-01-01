@@ -17,4 +17,4 @@ ignore = ["S101","S105","S106"]
 
 [tool.coverage.run]
 source = ["standbuch"]
-omit = ["*/migrations/*","*/wsgi.py","*/settings.py"]
+omit = ["*/test*.py","*/migrations/*","*/wsgi.py","*/settings.py"]

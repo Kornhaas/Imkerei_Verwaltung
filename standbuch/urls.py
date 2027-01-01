@@ -5,6 +5,7 @@ from django.contrib.auth.views import LoginView, LogoutView
 from django.db import transaction
 from django.http import JsonResponse
 from django.shortcuts import render
+from django.template.loader import render_to_string
 from django.urls import path
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -17,7 +18,16 @@ from .models import Entry, Task
 @never_cache
 @login_required
 def home(request):
-    return render(request, "index.html", {"server": True})
+    response = render(request, "index.html")
+    shell = (
+        response.content.decode()
+        .replace('href="', 'href="/assets/')
+        .replace('src="', 'src="/assets/')
+    )
+    response.content = shell.replace(
+        "<!-- session -->", render_to_string("server.html", request=request)
+    )
+    return response
 
 
 def error(code):

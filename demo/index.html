@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Standbuch · Imkerei</title>
+<link rel="stylesheet" href="stock.css"><link rel="stylesheet" href="app.css">
+<script src="plan.js"></script><script src="stock.js"></script><script src="ui.js"></script>
+<!-- session --><script src="server.js"></script><script src="shelf.js"></script>
+<header><div class="brand">Standbuch</div><nav aria-label="Hauptmenü"></nav>
+<div class="demo"><strong>Lokale Vorschau</strong><small>Beispieldaten · keine Cloud</small></div></header>
+<main><div class="mobileDemo">Lokale Vorschau · Beispieldaten</div><div id="view"></div><small class="notice">Vorschau · Nur Stockkarten und Aufgaben bleiben in diesem Browser gespeichert. Bitte keine echten Nachweise eingeben.</small></main>
+<script>
+document.querySelector('.brand').insertAdjacentHTML('afterbegin',icon('bee'))
+document.querySelector('.demo strong').insertAdjacentHTML('afterbegin',icon('pc'))
+const pages=['Bienenstand','Völkerkontrolle','Honigbuch','Bestandsbuch','Häuschen','Planer'], logs=pages.map(()=>[]),view=document.querySelector('#view')
+let hive=0,page=0
+const pendingForms={}
+
+function shelfSummary(){
+ const total=Object.values(shelf).reduce((a,b)=>a+b,0)
+ return `<b>${total} Gläser im Häuschen</b>
+ <small>500 g · ${price} € je Glas · ${price*2} €/kg</small>
+ <div class="fields">${Object.entries(shelf).map(([name,n])=>`<section><h2>${name}</h2><b>${n} Gläser</b><small>Warenwert ${n*price} €</small></section>`).join('')}</div>
+ <strong>Warenwert gesamt · ${total*price} €</strong>`
+}
+const fields=[[],[],
+['Erntecharge','Erntedatum','Erntemenge (kg)','Honigsorte','Wassergehalt (%)','Schleuderung / Eimerfüllung','Abfülldatum','Gebinde (g)','Anzahl Gläser','MHD','Abfülllos','Kontrollnummer von','Kontrollnummer bis'],
+['Blattnummer','Halter mit Anschrift','Anwendungsdatum','Präparat','Präparatecharge','Menge je Volk mit Einheit','Lieferant mit Anschrift','Belegnummer','Stand / Flurnummer','Völker (Nummern)','Tierarzt mit Anschrift, falls nötig','Wartezeit laut Packungsbeilage','Dauer (Tage)','Anwendende Person'],
+['Sorte','Vorgang','Gläser','Bemerkung']]
+function show(p,create=false,start){
+page=p
+renderNav(p)
+if(p===5)return planner(create,start)
+if(p===1)return stockCard()
+if(!p)return dashboard()
+view.innerHTML='<h1>'+pages[p]+'</h1>'+(p===4?shelfSummary():'')+'<section><form><div class="fields"></div><button>Für diese Sitzung übernehmen</button></form></section><h2>Einträge dieser Sitzung</h2><div id="entries"></div>'
+if(!logs[p].length)document.querySelector('#entries').textContent='Noch keine Einträge.'
+if(connected&&p!==4)view.querySelector('form button').textContent='Auf Testserver speichern'
+const form=view.querySelector('form')
+fields[p].forEach((name,i)=>{
+const title=({2:{0:'Ernte',5:'Abfüllung',10:'Kennzeichnung'},3:{0:'Halter und Anwendung',6:'Erwerb und Standort',11:'Behandlungszeitraum'},4:{0:'Bestand ändern'}})[p][i]
+if(title){const h=document.createElement('h2');h.textContent=title;form.firstElementChild.append(h)}
+let label=document.createElement('label');label.textContent=name
+let options=name==='Sorte'?Object.keys(shelf):name==='Vorgang'?['Nachfüllen','Zählbestand','Bruch','Rücknahme']:null
+let el=document.createElement(options?'select':name.startsWith('Notiz')?'textarea':'input')
+if(options){options.forEach(o=>el.add(new Option(o,o)));}
+else if(/datum|MHD|Kontrolle$/i.test(name))el.type='date'
+else if(/^(Gläser|Anzahl Gläser|Dauer|Gebinde)/.test(name)){el.type='number';el.min=name==='Gläser'?0:1;el.required=true}
+el.name=name
+if(pendingForms[p]?.[name]!==undefined)el.value=pendingForms[p][name]
+label.append(el);form.firstElementChild.append(label)})
+form.oninput=()=>{pendingForms[p]=Object.fromEntries(new FormData(form))}
+form.onsubmit=async e=>{e.preventDefault();let values=[...new FormData(form)],msg=values.filter(x=>x[1]).map(x=>x.join(': ')).join(' · ')
+if(p===4){
+ const {Sorte:sort,Vorgang:op,Gläser:count}=Object.fromEntries(values)
+ const stock=shelf[sort],n=Number(count),next=op==='Nachfüllen'?stock+n:op==='Zählbestand'?n:stock-n
+if(next<0)return alert('Mehr Gläser als vorhanden.')
+if(op==='Zählbestand')msg+=' · Ungeklärte Differenz (Ist − Soll): '+(next-stock)
+shelf[sort]=next}
+if(connected&&p!==4){
+ const fields=Object.fromEntries(values.filter(x=>x[1].trim()))
+ if(!await persist(p===2?'honey':'medicine',hive,fields.Erntedatum||fields.Anwendungsdatum||localDay(),fields))return
+}
+delete pendingForms[p]
+if(!connected||p===4)logs[p].unshift(msg)
+show(p);document.querySelector('#entries').scrollIntoView()}
+for(let msg of logs[p]){let row=document.createElement('article');row.textContent=msg;document.querySelector('#entries').append(row)}
+}
+boot()
+</script></html>

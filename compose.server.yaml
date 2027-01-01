@@ -1,0 +1,36 @@
+name: standbuch
+services:
+  db:
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    environment:
+      POSTGRES_DB: standbuch
+      POSTGRES_USER: standbuch
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U standbuch -d standbuch"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  web:
+    image: standbuch:local
+    build:
+      context: .
+      dockerfile: Dockerfile.server
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?}
+    command: ["sh","-ec","python manage.py migrate --noinput && exec gunicorn --no-control-socket --bind 0.0.0.0:8000 --workers 2 standbuch.wsgi:application"]
+    ports: ["127.0.0.1:18765:8000"]
+    depends_on:
+      db:
+        condition: service_healthy
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+volumes:
+  data:

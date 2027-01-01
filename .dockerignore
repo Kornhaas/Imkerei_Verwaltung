@@ -1,0 +1,11 @@
+**
+!demo/
+!demo/**
+!standbuch/
+!standbuch/**
+!manage.py
+!requirements.txt
+!templates/
+!templates/**
+**/__pycache__/
+**/*.local.js

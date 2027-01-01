@@ -20,3 +20,5 @@ __pycache__/
 staticfiles/
 node_modules/
 artifacts/
+compose.override.yaml
+*.local.js

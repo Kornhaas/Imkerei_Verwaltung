@@ -1,1 +1,38 @@
-# Imkerei_Verwaltung
+# Standbuch
+
+Selbst gehostete Imkereiverwaltung im Aufbau. [Ziel und Abnahmekriterien](ZIEL.md) · [Bedienkonzept](Bedienkonzept.md) · [Sicherheit](SECURITY.md)
+
+## Lokal starten
+
+Docker Desktop mit Linux-Containern und PowerShell. Zwei voneinander getrennte Anwendungen.
+
+- **Vorschau** mit `docker compose up -d --build` unter http://127.0.0.1:18764. Nur Stockkarten und Aufgaben bleiben in diesem Browser erhalten.
+- **Testserver** mit `./scripts/init.ps1` unter http://127.0.0.1:18765. Das Skript erzeugt einmalig Schlüssel außerhalb des Projekts im Windows-Benutzerprofil. Beim ersten Start ein persönliches Testkonto einrichten.
+
+```powershell
+$cfg = Join-Path $env:LOCALAPPDATA 'Standbuch/server.env'
+docker compose --env-file $cfg -f compose.server.yaml exec web python manage.py createsuperuser
+```
+
+Entwicklung nur mit Testdaten. Die Datenbank liegt im benannten Volume. Ein Containerneustart löscht sie nicht. Kein automatischer Import aus der Vorschau. Die Serverfassung speichert Durchsichten, Maßnahmen, Aufgabenstatus, Stockkarten und Buchentwürfe je Konto. Das Verkaufshäuschen ist weiterhin eine Sitzungssimulation. Waagen und Klima sind Beispiele.
+
+## Architektur und Grenzen
+
+Ein Django-Prozessverbund übernimmt Anmeldung, CSRF-Schutz und JSON-Endpunkte. PostgreSQL ist die gemeinsame Datenquelle. Ein Journaleintrag enthält typisierte Metadaten und die variablen Felder des Prototyps als JSON. Aufgabe und Auslöser werden in einer Transaktion gespeichert. Pro Konto und Anfrage-ID wird nur ein Eintrag angenommen. Änderungen am Aufgabenstatus erfordern die aktuelle Version. Bei Ausfall wird kein erfolgreicher Abschluss vorgetäuscht.
+
+Noch keine Produktsicherheit für Internetzugriff, kein zertifiziertes Archiv, keine Synchronisation bei Netzverlust und kein Backupdienst. Die technische Datenbankrolle und Administration vor dem Echtbetrieb trennen. NAS-Restore, TLS, Betrieb ohne Benutzeranmeldung und physische iPhone-Tests sind offene Freigabekriterien. Die vier Plätze sind vorerst fest. Fachliche Entitäten für Volk, Beute und Königin folgen separat.
+
+## Tests und Auslieferung
+
+```powershell
+uv sync --locked
+$env:DJANGO_SECRET_KEY = 'test-only'
+$env:STANDBUCH_TEST_SQLITE = '1'
+$env:BROWSER_TEST = '1'
+uv run playwright install chromium
+uv run ruff check
+uv run coverage run manage.py test
+uv run coverage report --fail-under=90
+```
+
+SQLite nur als schneller lokaler Test. GitHub Actions prüft PostgreSQL, Chromium, Migrationen, Python-Qualität, JavaScript-Syntax, Python-Abhängigkeiten, CodeQL und Container. Bei Pull Requests kommt die Abhängigkeitsprüfung hinzu. Bei Lockfile-Updates auch `uv export --no-dev --frozen --no-emit-project -o requirements.txt` ausführen. Für Releases veröffentlicht der Workflow das gescannte Image nach erfolgreichen Prüfjobs bei einem v-Tag in GHCR. Keine automatische Installation auf einem privaten Host.

@@ -1,0 +1,13 @@
+FROM python:3.13-slim-bookworm@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7
+WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+COPY requirements.txt .
+RUN pip install --no-cache-dir --require-hashes -r requirements.txt
+COPY manage.py .
+COPY standbuch standbuch
+COPY demo demo
+COPY templates templates
+RUN DJANGO_SECRET_KEY=build-only STANDBUCH_TEST_SQLITE=1 python manage.py collectstatic --noinput --ignore=index.html
+USER 10001:10001
+EXPOSE 8000
+CMD ["gunicorn","--no-control-socket","--bind","0.0.0.0:8000","--workers","2","standbuch.wsgi:application"]
