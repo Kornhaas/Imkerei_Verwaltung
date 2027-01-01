@@ -85,3 +85,19 @@ class Sensors(TestCase):
             poll(self.user, "http://invalid", "", {"sensor.stock": "weight"})
         with self.assertRaises(ValueError):
             poll(self.user, "https://ha.example.org", "sample", {"../not-a-sensor": "weight"})
+
+    @patch("standbuch.management.commands.import_sensors.poll", return_value=[])
+    def test_import_command(self, fetch):
+        import json
+
+        from django.core.management import call_command
+
+        config = dict(
+            owner="eins",
+            url="https://ha.example.org",
+            token="test",
+            sensors={"sensor.example": "weight"},
+        )
+        with patch("pathlib.Path.read_text", return_value=json.dumps(config)):
+            call_command("import_sensors")
+        fetch.assert_called_once_with(self.user, config["url"], config["token"], config["sensors"])
