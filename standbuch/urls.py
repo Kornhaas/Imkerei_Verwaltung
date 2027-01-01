@@ -9,6 +9,7 @@ from django.http import JsonResponse
 from django.shortcuts import render
 from django.template.loader import render_to_string
 from django.urls import path
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 from django.views.generic import TemplateView
@@ -16,6 +17,7 @@ from django.views.generic import TemplateView
 from .domain import parse, require
 from .field import context as field_context
 from .honey import honey
+from .honey_report import report
 from .login import LimitedLogin
 from .medicine import attachment, export, medicines, release
 from .models import Colony, Entry, Task
@@ -101,6 +103,7 @@ def record(request):
         expected = data.pop("expected", None) if isinstance(data, dict) else None
         context = data.pop("context", None) if isinstance(data, dict) else None
         key, fields, pending = parse(data)
+        require(fields["kind"] != "biotech" or fields["date"] <= timezone.localdate())
         lock_owner(request.user)
         colony = Colony.objects.filter(owner=request.user, number=fields.pop("hive")).first()
         require(colony is not None)
@@ -184,6 +187,8 @@ urlpatterns = [
     path("api/medicines/<uuid:pk>/release/", release),
     path("api/stock/", stock),
     path("api/honey/", honey),
+    path("honigbuch/", report),
+    path("honigbuch/export/", report, {"download": True}),
     path("api/sensors/", sensors),
     path("api/state/", state),
     path("api/entries/", record),

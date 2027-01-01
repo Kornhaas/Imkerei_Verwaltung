@@ -1,0 +1,3 @@
+{% if r.lot.blocked %}<strong>Gesperrt{% if r.lot.hold %} · Arzneimittelprüfung{% elif r.lot.unknown %} · Herkunft offen{% endif %}</strong>{% endif %}
+{% if r.event.loss %}<small>Verlust {{ r.event.loss }} g</small>{% endif %}
+{% if r.event.note %}<small>{{ r.event.note }}</small>{% endif %}

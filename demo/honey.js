@@ -25,6 +25,11 @@ async function honeyBook(shop=false){
    add(main,'p','Warenwert '+euros(ready.reduce((n,r)=>n+r.shelf*r.price,0))+' · Bestätigte Verkäufe '+euros(data.sales))
    for(const r of ready)add(main,'article',r.variety+' · '+r.code+' · '+r.shelf+' × '+r.size+' g · '+euros(r.price)+' je Glas · '+euros(r.price*1000/r.size)+'/kg'+(r.blocked?' · GESPERRT':'')+(r.difference?' · Differenz '+r.difference:''))
  }else add(main,'h2','Chargen und Füllungen')
+ if(!shop){
+   const links=add(main,'div');links.className='methods'
+   const print=add(links,'a','Druckansicht');print.href='/honigbuch/';print.target='_blank';print.rel='noopener'
+   add(links,'a','Honigbuch als ZIP').href='/honigbuch/export/'
+ }
  const bar=add(main,'div');bar.className='methods'
  const panel=add(main,'div')
  for(const name of shop?['stock','sale','count','return','break','gift','opening','match']:['harvest','bulk','fill','block']){

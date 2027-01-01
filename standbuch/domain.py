@@ -36,6 +36,16 @@ def parse(data):
             n = step["days"]
             require(type(n) is int)
             pending.append((v["method"], step["task"], start if n == 0 else follow_up(start, n)))
+    elif kind == "biotech":
+        require(set(v) <= {"Methode", "Folgetermin", "Anmerkungen"})
+        method = v["Methode"]
+        require(method in ("Königin käfigen", "Königin freilassen", "Totale Brutentnahme"))
+        if "Anmerkungen" in v:
+            require(text(v["Anmerkungen"], 4000))
+        if "Folgetermin" in v:
+            delay = v["Folgetermin"]
+            require(text(delay, 4) and delay.isdecimal())
+            pending.append((method, "Nachkontrolle", follow_up(start, int(delay))))
     else:
         require(kind in ("inspection", "harvest", "treatment", "profile", "honey", "medicine"))
         for k, value in v.items():

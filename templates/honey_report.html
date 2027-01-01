@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Honigbuch · Standbuch</title>
+<style>
+body{font:16px/1.45 system-ui;color:#123930;max-width:70rem;margin:2rem auto;padding:0 1rem}
+h1,h2{margin-bottom:.4rem}small{display:block;color:#495f59}
+button{float:right;padding:.8rem;border:0;border-radius:.6rem;background:#165444;color:white;font:inherit}
+table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{padding:.55rem;text-align:left;vertical-align:top;overflow-wrap:anywhere;border-bottom:1px solid #ccd7d3}
+th{background:#edf4ef}strong{color:#932f12}
+@media screen and (max-width:700px){table,tbody,tr,td{display:block}thead{display:none}tr{margin-bottom:1rem;border:1px solid #ccd7d3}td::before{display:block;content:attr(data-label);font-size:.8rem;font-weight:bold;color:#49615a}}
+@page{size:A4 landscape;margin:12mm}
+@media print{body{font-size:10pt;margin:0;padding:0}button{display:none}tr{break-inside:avoid}h2{break-after:avoid}}
+</style></head>
+<body><button onclick="window.print()">Drucken</button><h1>Honigbuch</h1>
+<small>Stand vom {% now "d.m.Y H:i" %} · Nummern mit # zeigen die Reihenfolge der Buchung. Sperren und Restmengen gelten zum Zeitpunkt der Ausgabe.</small>
+<h2>Ernten und Schleuderungen</h2>
+<table><thead><tr><th>Charge / Ernte</th><th>Völker</th><th>Tracht / Wasser</th><th>Erntemenge</th><th>Rest / Hinweis</th></tr></thead><tbody>
+{% for r in harvest %}<tr>
+<td data-label="Charge / Ernte"><b>{{ r.lot.code }}</b> · #{{ r.seq }}<br>{{ r.day|date:"d.m.Y" }}</td>
+<td data-label="Völker">{{ r.lot.hives|join:", " }}</td>
+<td data-label="Tracht / Wasser">{{ r.lot.variety }}<br>{% if r.event.water != None %}{{ r.event.water }} %{% else %}Nicht erfasst{% endif %}</td>
+<td data-label="Erntemenge">{{ r.event.grams }} g</td>
+<td data-label="Rest / Hinweis">{{ r.lot.remaining }} g Rest {% include "lot_status.html" %}</td></tr>
+{% empty %}<tr><td colspan="5">Keine Ernten gebucht.</td></tr>{% endfor %}
+</tbody></table>
+<h2>Eimerfüllungen und Mischungen</h2>
+<table><thead><tr><th>Charge / Datum</th><th>Behälter</th><th>Entnahmen</th><th>Erntechargen</th><th>Rest / Hinweis</th></tr></thead><tbody>
+{% for r in bulk %}<tr>
+<td data-label="Charge / Datum"><b>{{ r.lot.code }}</b> · #{{ r.seq }}<br>{{ r.day|date:"d.m.Y" }}</td>
+<td data-label="Behälter">{{ r.lot.bucket }}<br>{{ r.lot.variety }}</td>
+<td data-label="Entnahmen">{% for k,n in r.sources %}{{ k }} · {{ n }} g<br>{% endfor %}</td>
+<td data-label="Erntechargen">{{ r.origins|join:", " }}</td>
+<td data-label="Rest / Hinweis">{{ r.lot.remaining }} g Rest {% include "lot_status.html" %}</td></tr>
+{% empty %}<tr><td colspan="5">Keine Umfüllungen gebucht.</td></tr>{% endfor %}
+</tbody></table>
+<h2>Abfüllungen</h2>
+<table><thead><tr><th>Los / Datum</th><th>Erntechargen</th><th>Entnahmen</th><th>Gebinde / MHD</th><th>Kontrollnummern / Hinweis</th></tr></thead><tbody>
+{% for r in fill %}<tr>
+<td data-label="Los / Datum"><b>{{ r.lot.code }}</b> · #{{ r.seq }}<br>{{ r.day|date:"d.m.Y" }}</td>
+<td data-label="Erntechargen">{{ r.origins|join:", " }}<br>{{ r.lot.variety }}</td>
+<td data-label="Entnahmen">{% for k,n in r.sources %}{{ k }} · {{ n }} g<br>{% endfor %}</td>
+<td data-label="Gebinde / MHD">{{ r.lot.count }} × {{ r.lot.size }} g<br>{{ r.expiry|date:"d.m.Y" }}</td>
+<td data-label="Kontrollnummern / Hinweis">{{ r.event.labels|default:"–" }} {% include "lot_status.html" %}</td></tr>
+{% empty %}<tr><td colspan="5">Keine Abfüllungen gebucht.</td></tr>{% endfor %}
+</tbody></table>
+<h2>Abgaben, Bestandsänderungen und Sperren</h2>
+<table><thead><tr><th>Los / Datum</th><th>Vorgang</th><th>Gläser</th><th>Hinweis</th></tr></thead><tbody>
+{% for r in changes %}<tr>
+<td data-label="Los / Datum"><b>{{ r.lot.code }}</b> · #{{ r.seq }}<br>{{ r.day|date:"d.m.Y" }}</td>
+<td data-label="Vorgang">{{ r.movement }}{% if r.event.action == "match" %} → {{ r.event.target }}{% endif %}</td>
+<td data-label="Gläser">{{ r.event.count|default_if_none:"–" }}</td>
+<td data-label="Hinweis">{{ r.lot.variety }} {% include "lot_status.html" %}</td></tr>
+{% empty %}<tr><td colspan="4">Keine weiteren Buchungen.</td></tr>{% endfor %}
+</tbody></table></body></html>
