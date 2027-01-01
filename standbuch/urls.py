@@ -12,6 +12,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
 from .domain import parse, require
+from .honey import honey
 from .medicine import attachment, export, medicines, release
 from .models import Colony, Entry, Task
 from .reminders import toggle
@@ -154,6 +155,7 @@ urlpatterns = [
     path("api/medicines/<uuid:pk>/", attachment),
     path("api/medicines/<uuid:pk>/release/", release),
     path("api/stock/", stock),
+    path("api/honey/", honey),
     path("api/sensors/", sensors),
     path("api/state/", state),
     path("api/entries/", record),

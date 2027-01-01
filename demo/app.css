@@ -154,3 +154,8 @@ article{white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px solid var(--l
 .ledger button{margin:4px}
 .ledger input{margin-bottom:10px}
 @media print{#view:has(.ledger)>:not(.ledger,h1),.mobileDemo,.notice{display:none}.ledger details::details-content{content-visibility:visible}.ledger summary{font-weight:bold}}
+
+.methods button[data-number][aria-pressed=false]{background:var(--soft)}
+#view>section>label{margin-top:16px}
+#view summary{cursor:pointer;padding:12px 0;overflow-wrap:anywhere}
+#view article{overflow-wrap:anywhere}
