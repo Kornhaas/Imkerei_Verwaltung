@@ -167,6 +167,10 @@ def honey(request):
             key = UUID(data.pop("request"))
             require(re.fullmatch(r"[A-Z0-9][A-Z0-9._-]{0,49}", data["code"]))
             require(len(request.body) < 24000 and "\\u0000" not in json.dumps(data))
+            if "water" in data:
+                require(type(data["water"]) in (int, float) and 0 <= data["water"] <= 100)
+            for k in ("note", "labels"):
+                require(isinstance(data.get(k, ""), str) and len(data.get(k, "")) <= 500)
             day = date.fromisoformat(data["date"])
             require(day <= timezone.localdate() and data["date"] == day.isoformat())
             old = HoneyEvent.objects.filter(owner=user, request_id=key).first()

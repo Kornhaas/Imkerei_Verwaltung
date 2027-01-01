@@ -52,7 +52,7 @@ async function boot(){
    document.querySelector('.demo small').textContent='PostgreSQL · Testbetrieb'
    document.querySelector('.mobileDemo').textContent='Testbetrieb · Sensordaten'
    document.querySelector('.demo strong').textContent='Standbuch Server'
-   document.querySelector('.notice').textContent='Testsystem · Gewichte und Häuschen sind Beispiele. Keine amtlichen Nachweise.'
+   document.querySelector('.notice').textContent='Testsystem · Keine automatische Produktionsfreigabe. Keine amtlichen Nachweise.'
    try{await refresh()}catch{view.textContent='Serverdaten nicht verfügbar. Bitte neu anmelden.';return}
  }
  window.addEventListener('popstate',route)

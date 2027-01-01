@@ -106,3 +106,8 @@ class HoneyTests(TestCase):
         self.post("stock", "L-27-001", 409, count=1)
         self.post("harvest", "S03", grams=2000, hives=[4], variety="Sommer")
         self.assertFalse(self.read()["lots"]["S03"]["blocked"])
+
+    def test_reject_bad_water_and_date(self):
+        for value in [-1, 101, True, "abc"]:
+            self.post("harvest", "S03", 400, grams=250, hives=[1], variety="A", water=value)
+        self.post("bulk", "F01", 409, bucket="B", sources={"S01": 200}, date="2024-06-01")

@@ -54,3 +54,9 @@ Mit zusätzlicher Compose-Datei compose.sensors.yaml startet der optionale Impor
 Behandlungen und Einträge aus dem Bestandsbuch sind zunächst Entwürfe. Im Bestandsbuch je betroffenem Volk konkretisieren und mit Beleg abschließen. Jede Berichtigung benötigt Begründung und Beleg. Eine neue Fassung macht die bisherige Freigabe unwirksam. Die manuelle Freigabe erfolgt erst nach fachlicher Prüfung sämtlicher Vorgaben. Die Anwendung gibt keine Dosierungen oder Wartezeiten vor.
 
 PostgreSQL-Trigger verhindern Änderungen und Löschungen der Originale durch reguläre Datenoperationen. Datenbankadministratoren können diese Sicherung technisch außer Kraft setzen. ZIP-Export mit Originalbelegen und Prüfsummen regelmäßig in ein separat geschütztes Archiv mit Aufbewahrungssperre übernehmen und Lesbarkeit prüfen. Die Software allein garantiert keine rechtskonforme Langzeitarchivierung.
+
+## Warenfluss
+
+Im Honigbuch die Schleuderung mit allen beteiligten Völkern erfassen. Ein Stockkarteneintrag zur Honigentnahme ist keine zweite Lagerbuchung. Mengen in Gramm aus einer oder mehreren Quellen entnehmen. Den Behälter bei jeder neuen Füllung mit einem neuen Code verknüpfen. Beim Abfüllen tatsächliche Entnahme, begründeten Verlust, Anzahl, Nenngewicht, Preis in Cent und MHD erfassen. Im Häuschen Nachfüllen, Abgabe, Verkauf und Zählbestand getrennt buchen. Verkäufe liefern eine Auswertung, keine Fiskalkasse.
+
+Suche nach Los oder Los-007 zeigt mögliche Herkünfte und Folgechargen. Einzelnummern bezeichnen Positionen innerhalb des Loses, einzelne Käufer werden nicht identifiziert. Bei einer dauerhaften Sperre sind alle Folgechargen betroffen. Ungeklärte Altbestände bleiben gesperrt. Arzneimittelsperren werden anhand der dokumentierten Herkunft beim Lesen und vor jeder Buchung geprüft. Eine manuelle Freigabe wirkt erst ab ihrem Datum. Fehlende Fachprüfung, physische Sperrung, Rückholung und Behördenmeldung bleiben Aufgaben des Betriebs.
