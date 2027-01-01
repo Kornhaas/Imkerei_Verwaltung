@@ -65,12 +65,12 @@ def restore_args(target):
         target,
         "pg_restore",
         "-U",
-        "postgres",
+        "standbuch",
         "--no-owner",
         "--no-acl",
         "--exit-on-error",
         "-d",
-        "postgres",
+        "standbuch",
     ]
 
 
@@ -78,7 +78,7 @@ def run(*args, **kwargs):
     return subprocess.run(list(args), check=True, **kwargs)  # noqa: S603
 
 
-def probe(repo, snapshot):
+def probe(repo, snapshot, keep=False):
     name = "standbuch-probe-" + uuid4().hex
     image = run(
         "docker",
@@ -105,7 +105,10 @@ def probe(repo, snapshot):
         "--name",
         name,
         "-e",
-        "POSTGRES_HOST_AUTH_METHOD=trust",
+        "POSTGRES_USER=standbuch",
+        "--env-file",
+        str(HOME / "server.env"),
+        *(["-v", name + ":/var/lib/postgresql/data"] if keep else []),
         image,
     )
     try:
@@ -117,7 +120,7 @@ def probe(repo, snapshot):
                     name,
                     "pg_isready",
                     "-U",
-                    "postgres",
+                    "standbuch",
                     "-h",
                     "127.0.0.1",
                     capture_output=True,
@@ -127,9 +130,9 @@ def probe(repo, snapshot):
                 time.sleep(1)
         else:
             raise TimeoutError("Restore database unavailable")
-        with subprocess.Popen(
+        with subprocess.Popen(  # noqa: S603
             [*repo, "dump", snapshot, "/" + FILE], stdout=subprocess.PIPE
-        ) as stream:  # noqa: S603
+        ) as stream:
             run(*restore_args(name), stdin=stream.stdout)
             if stream.wait() != 0:
                 raise RuntimeError("Backup read failed")
@@ -139,21 +142,28 @@ def probe(repo, snapshot):
             name,
             "psql",
             "-U",
-            "postgres",
+            "standbuch",
             "-v",
             "ON_ERROR_STOP=1",
             "-c",
             "SELECT (SELECT count(*) FROM auth_user) users, (SELECT count(*) FROM django_migrations) migrations, (SELECT count(*) FROM standbuch_entry) entries, (SELECT count(*) FROM standbuch_task) tasks",
         )
+        if keep:
+            print("Recovered volume:", name)
     finally:
         run("docker", "stop", "-t", "2", name)
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["init", "save", "verify", "list", "rotate"])
+    parser.add_argument("action", choices=["init", "save", "verify", "recover", "list", "rotate"])
     parser.add_argument("--snapshot", default="latest")
+    parser.add_argument("--scheduled", action="store_true")
     args = parser.parse_args()
+    if args.scheduled:
+        schedule = json.loads((HOME / "schedule.json").read_text(encoding="utf-8-sig"))
+        os.environ["RESTIC_BIN"] = schedule["restic"]
+        os.environ["STANDBUCH_BACKUP"] = schedule["repository"]
     key = HOME / "restic.key"
     repo = config(Path(os.environ["STANDBUCH_BACKUP"]), key)
     if args.action == "init":
@@ -193,7 +203,7 @@ def main():
         )
         if not any(item["id"] == snapshot for item in snapshots):
             raise ValueError("Unknown snapshot")
-        probe(repo, snapshot)
+        probe(repo, snapshot, args.action == "recover")
     if args.action in ("save", "verify"):
         (HOME / f"last-{args.action}.json").write_text(
             json.dumps({"utc": datetime.now(UTC).isoformat(), "repository": repo[2]}),
