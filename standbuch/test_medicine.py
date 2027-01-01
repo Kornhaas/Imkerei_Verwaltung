@@ -85,3 +85,23 @@ class MedicineTests(TestCase):
         self.assertEqual(r.status_code, 201)
         self.assertTrue(blocked(self.owner, 1, "2025-01-02"))
         self.assertFalse(blocked(self.owner, 1, "2099-01-01"))
+
+    def test_database_protects_finalized_evidence(self):
+        from django.db import DatabaseError, connection, transaction
+
+        if connection.vendor != "postgresql":
+            self.skipTest("Postgres trigger")
+        mid = self.send()["id"]
+        with self.assertRaises(DatabaseError), transaction.atomic():
+            Medicine.objects.filter(pk=mid).update(reason="overwrite")
+
+    def test_self_contained_export(self):
+        import io
+        import zipfile
+
+        mid = self.send()["id"]
+        r = self.client.get("/api/medicines/export/")
+        with zipfile.ZipFile(io.BytesIO(b"".join(r.streaming_content))) as z:
+            self.assertIn(mid, z.read("Bestandsbuch.json").decode())
+            self.assertEqual(z.read(mid + ".pdf"), b"%PDF-1.7 test file")
+        r.close()

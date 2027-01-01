@@ -152,3 +152,27 @@ def release(request, pk):
         return JsonResponse({}, status=400)
     Clearance.objects.create(record=row, day=timezone.localdate(), note=note)
     return JsonResponse({}, status=201)
+
+
+@never_cache
+def export(request):
+    from tempfile import SpooledTemporaryFile
+    from zipfile import ZipFile
+
+    from django.http import FileResponse
+
+    if not request.user.is_authenticated:
+        return HttpResponse(status=401)
+    items = archive(request.user)
+    out = SpooledTemporaryFile(max_size=4 * 1024 * 1024)
+    with ZipFile(out, "w") as package:
+        package.writestr(
+            "Bestandsbuch.json", json.dumps(items, ensure_ascii=False, indent=2, default=str)
+        )
+        for item in items:
+            m = owned(request.user).get(pk=item["id"])
+            if sha256(m.proof).hexdigest() != m.checksum:
+                raise ValueError("Invalid archive checksum")
+            package.writestr(f"{m.id}.{m.extension}", bytes(m.proof))
+    out.seek(0)
+    return FileResponse(out, as_attachment=True, filename="Bestandsbuch.zip")
