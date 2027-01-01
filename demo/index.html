@@ -3,7 +3,7 @@
 <title>Standbuch · Imkerei</title>
 <link rel="stylesheet" href="stock.css"><link rel="stylesheet" href="app.css">
 <script src="plan.js"></script><script src="stock.js"></script><script src="ui.js"></script>
-<!-- session --><script src="sensors.js"></script><script src="inventory.js"></script><script src="server.js"></script><script src="shelf.js"></script>
+<!-- session --><script src="sensors.js"></script><script src="medicine.js"></script><script src="inventory.js"></script><script src="server.js"></script><script src="shelf.js"></script>
 <header><div class="brand">Standbuch</div><nav aria-label="Hauptmenü"></nav>
 <div class="demo"><strong>Lokale Vorschau</strong><small>Beispieldaten · keine Cloud</small></div></header>
 <main><div class="mobileDemo">Lokale Vorschau · Beispieldaten</div><div id="view"></div><small class="notice">Vorschau · Nur Stockkarten und Aufgaben bleiben in diesem Browser gespeichert. Bitte keine echten Nachweise eingeben.</small></main>
@@ -28,7 +28,7 @@ const fields=[[],[],
 function show(p,create=false,start){
 page=p
 renderNav(p)
-if(connected&&!colonyIndices().length&&[1,2,3,5].includes(p)&&!(p===5&&!create)){
+if(connected&&!colonyIndices().length&&[1,2,5].includes(p)&&!(p===5&&!create)){
  view.innerHTML='<h1>Kein aktives Volk</h1><button onclick="navigate(6)">Volk anlegen</button>'
  return
 }
@@ -67,6 +67,7 @@ if(connected&&p!==4){
 delete pendingForms[p]
 if(!connected||p===4)logs[p].unshift(msg)
 show(p);document.querySelector('#entries').scrollIntoView()}
+if(connected&&p===3)medicineBook()
 for(let msg of logs[p]){let row=document.createElement('article');row.textContent=msg;document.querySelector('#entries').append(row)}
 }
 boot()

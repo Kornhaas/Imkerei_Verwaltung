@@ -48,3 +48,9 @@ Der optionale Dienst in compose.telegram.yaml benötigt in der privaten Umgebung
 ## Sensoren
 
 Mit zusätzlicher Compose-Datei compose.sensors.yaml startet der optionale Import alle fünf Minuten. HOME_ASSISTANT_FILE verweist auf eine private JSON-Datei außerhalb des Projekts mit owner (Standbuch-Benutzername), url (vertrauenswürdiger HTTPS-Ursprung), token (dediziertes Home-Assistant-Konto) und sensors (Zuordnung einzelner sensor.* IDs zu weight, temperature, humidity, rain oder wind). Nur GET auf explizit konfigurierte Zustände, keine Konfigurationsänderungen. Die erste Zuordnung im Standbuch wirkt erst für neue Messungen. Nach Belegungswechsel erneut prüfen. Daten älter als zwei Stunden sind als veraltet markiert. Unplausible Werte zählen als Lücke. Gleiche Zeitstempel werden nur einmal gespeichert.
+
+## Arzneimittel
+
+Behandlungen und Einträge aus dem Bestandsbuch sind zunächst Entwürfe. Im Bestandsbuch je betroffenem Volk konkretisieren und mit Beleg abschließen. Jede Berichtigung benötigt Begründung und Beleg. Eine neue Fassung macht die bisherige Freigabe unwirksam. Die manuelle Freigabe erfolgt erst nach fachlicher Prüfung sämtlicher Vorgaben. Die Anwendung gibt keine Dosierungen oder Wartezeiten vor.
+
+PostgreSQL-Trigger verhindern Änderungen und Löschungen der Originale durch reguläre Datenoperationen. Datenbankadministratoren können diese Sicherung technisch außer Kraft setzen. ZIP-Export mit Originalbelegen und Prüfsummen regelmäßig in ein separat geschütztes Archiv mit Aufbewahrungssperre übernehmen und Lesbarkeit prüfen. Die Software allein garantiert keine rechtskonforme Langzeitarchivierung.

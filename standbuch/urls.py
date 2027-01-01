@@ -12,6 +12,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
 from .domain import parse, require
+from .medicine import attachment, export, medicines, release
 from .models import Colony, Entry, Task
 from .reminders import toggle
 from .sensors import sensors
@@ -148,6 +149,10 @@ urlpatterns = [
     path("", home),
     path("login/", LoginView.as_view(template_name="login.html")),
     path("logout/", LogoutView.as_view()),
+    path("api/medicines/", medicines),
+    path("api/medicines/export/", export),
+    path("api/medicines/<uuid:pk>/", attachment),
+    path("api/medicines/<uuid:pk>/release/", release),
     path("api/stock/", stock),
     path("api/sensors/", sensors),
     path("api/state/", state),

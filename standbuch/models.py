@@ -138,3 +138,31 @@ class Reading(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["sensor", "at"], name="one_reading")]
+
+
+class Medicine(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4)
+    entry = models.ForeignKey(Entry, on_delete=models.PROTECT)
+    previous = models.OneToOneField(
+        "self", related_name="revision", null=True, on_delete=models.PROTECT
+    )
+    created = models.DateTimeField(auto_now_add=True)
+    values = models.JSONField()
+    until = models.DateField()
+    proof = models.BinaryField()
+    extension = models.CharField(max_length=5)
+    checksum = models.CharField(max_length=64)
+    reason = models.CharField(max_length=500, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["entry"], condition=models.Q(previous=None), name="initial_record"
+            )
+        ]
+
+
+class Clearance(models.Model):
+    record = models.OneToOneField(Medicine, on_delete=models.PROTECT)
+    day = models.DateField()
+    note = models.CharField(max_length=500)

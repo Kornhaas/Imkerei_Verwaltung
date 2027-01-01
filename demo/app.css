@@ -149,3 +149,8 @@ article{white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px solid var(--l
 @media(max-width:940px){nav:has(button:nth-child(7)){grid-template-columns:repeat(7,1fr)}}
 
 .facts section:has(small){display:block;overflow-wrap:anywhere}
+
+.ledger summary{cursor:pointer;padding:10px 0}
+.ledger button{margin:4px}
+.ledger input{margin-bottom:10px}
+@media print{#view:has(.ledger)>:not(.ledger,h1),.mobileDemo,.notice{display:none}.ledger details::details-content{content-visibility:visible}.ledger summary{font-weight:bold}}
