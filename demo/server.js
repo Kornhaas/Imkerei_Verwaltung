@@ -11,12 +11,15 @@ async function api(url,data){
 }
 async function refresh(){
  state=await api('/api/state/')
+ state.stock=await api('/api/stock/')
+ for(const i of colonyIndices())drafts[i]??={}
+ if(!colonyIndices().includes(hive))hive=colonyIndices()[0]??0
  logs.slice(0,4).forEach(list=>list.length=0)
  for(const entry of state.entries){
    const {kind,hive,date,values}=entry
    const label=activities[kinds.indexOf(kind)]||({plan:'Maßnahme',honey:'Honigbuch',medicine:'Bestandsbuch'})[kind]
    const detail=kind==='plan'?values.method:Object.entries(values).map(([k,v])=>k+': '+v).join(' · ')
-   const msg='Volk 0'+hive+' · '+prettyDay(date)+' · '+label+' · '+detail
+   const msg=volk(hive-1)+' · '+prettyDay(date)+' · '+label+' · '+detail+' · '+placementText(assets('colony').find(c=>c.id===entry.colony_id)?.history.find(h=>h.id===entry.placement_id))
    if(!['honey','medicine'].includes(kind))logs[1].push(msg)
    if(['honey','harvest'].includes(kind))logs[2].push(msg)
    if(['medicine','treatment'].includes(kind))logs[3].push(msg)

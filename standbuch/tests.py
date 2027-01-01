@@ -27,6 +27,12 @@ class JournalTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user("eins")
         self.client.force_login(self.user)
+        for n in range(1, 5):
+            self.client.post(
+                "/api/stock/",
+                {"action": "colony", "name": f"Volk {n:02}", "date": "2025-01-01"},
+                content_type="application/json",
+            )
         self.data = dict(
             id=str(uuid4()),
             hive=1,

@@ -3,6 +3,7 @@ import json
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, LogoutView
 from django.db import transaction
+from django.db.models import F
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.template.loader import render_to_string
@@ -12,7 +13,8 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
 from .domain import parse, require
-from .models import Entry, Task
+from .models import Colony, Entry, Task
+from .stock import at_date, lock_owner, stock
 
 
 @never_cache
@@ -40,14 +42,28 @@ def state(request):
     if not request.user.is_authenticated:
         return error(401)
     rows = Entry.objects.filter(owner=request.user).order_by("-created")
-    items = Task.objects.filter(entry__owner=request.user).select_related("entry").order_by("due")
+    items = (
+        Task.objects.filter(entry__owner=request.user)
+        .select_related("entry__colony")
+        .order_by("due")
+    )
     return JsonResponse(
         {
-            "entries": list(rows.values("request_id", "hive", "date", "kind", "values")),
+            "entries": list(
+                rows.values(
+                    "request_id",
+                    "colony_id",
+                    "placement_id",
+                    "date",
+                    "kind",
+                    "values",
+                    hive=F("colony__number"),
+                )
+            ),
             "tasks": [
                 dict(
                     id=t.id,
-                    hive=t.entry.hive - 1,
+                    hive=t.entry.colony.number - 1,
                     method=t.method,
                     task=t.task,
                     start=t.entry.date,
@@ -69,6 +85,18 @@ def record(request):
         return error(401)
     try:
         key, fields, pending = parse(json.loads(request.body))
+        lock_owner(request.user)
+        colony = Colony.objects.filter(owner=request.user, number=fields.pop("hive")).first()
+        require(colony is not None)
+        fields["colony"] = colony
+        existing = Entry.objects.filter(owner=request.user, request_id=key).first()
+        if existing:
+            return (
+                JsonResponse({"id": key})
+                if all(getattr(existing, k) == v for k, v in fields.items())
+                else error(409)
+            )
+        fields["placement"] = at_date(colony, fields["date"])
     except (ValueError, TypeError, KeyError, AttributeError, OverflowError):
         return error(400)
     entry, new = Entry.objects.get_or_create(owner=request.user, request_id=key, defaults=fields)
@@ -106,6 +134,7 @@ urlpatterns = [
     path("", home),
     path("login/", LoginView.as_view(template_name="login.html")),
     path("logout/", LogoutView.as_view()),
+    path("api/stock/", stock),
     path("api/state/", state),
     path("api/entries/", record),
     path("api/tasks/<uuid:pk>/", change_task),

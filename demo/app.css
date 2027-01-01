@@ -139,3 +139,11 @@ article{white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px solid var(--l
  .stock .scale>span:first-child{hyphens:manual}
  .day button{width:30px}
 }
+
+.stock .hives{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr))}
+#assets,.card{overflow-wrap:anywhere}
+#assets summary{cursor:pointer}
+#editor button{margin:12px 6px 0 0}
+#editor{scroll-margin:20px}
+[hidden]{display:none!important}
+@media(max-width:940px){nav:has(button:nth-child(7)){grid-template-columns:repeat(7,1fr)}}

@@ -13,6 +13,13 @@ class Journey(StaticLiveServerTestCase):
 
         password = secrets.token_urlsafe(24)
         get_user_model().objects.create_user("tester", password=password)
+        self.client.login(username="tester", password=password)
+        for n in range(1, 5):
+            self.client.post(
+                "/api/stock/",
+                {"action": "colony", "name": f"Volk {n:02}", "date": "2025-01-01"},
+                content_type="application/json",
+            )
         with sync_playwright() as pw:
             browser = pw.chromium.launch(channel=os.getenv("PW_CHANNEL"))
             page = browser.new_page(viewport={"width": 375, "height": 812})
@@ -38,5 +45,20 @@ class Journey(StaticLiveServerTestCase):
             page.get_by_text("Wieder öffnen").wait_for()
             page.reload()
             page.get_by_text("Wieder öffnen").wait_for()
+            page.get_by_role("button", name="Stammdaten").click()
+            page.get_by_role("button", name="Stände", exact=True).click()
+            page.get_by_role("button", name="+ Stand").click()
+            page.get_by_label("Bezeichnung").fill("Testwiese")
+            page.get_by_role("button", name="Speichern", exact=True).click()
+            page.get_by_role("heading", name="Testwiese").wait_for()
+            page.locator("#view").get_by_role("button", name="Völker", exact=True).click()
+            page.get_by_role("button", name="+ Volk").click()
+            page.get_by_label("Bezeichnung").fill("Neues Volk")
+            page.locator("select[name=apiary]").select_option(label="Testwiese")
+            page.get_by_role("button", name="Speichern", exact=True).click()
+            page.get_by_role("heading", name="Neues Volk").wait_for()
+            page.get_by_role("button", name="Völkerkontrolle").click()
+            page.get_by_role("button", name="Volk 05").click()
+            self.assertIn("Testwiese", page.locator(".stock").inner_text())
             self.assertFalse(errors)
             browser.close()
