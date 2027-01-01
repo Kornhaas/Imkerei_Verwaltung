@@ -1,9 +1,11 @@
 services:
   sensors:
-    image: standbuch:local
+    image: ${STANDBUCH_IMAGE:-standbuch:local}
     command: ["python","manage.py","import_sensors","--loop"]
     environment:
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      WORKER: "1"
+      RUNTIME_PASSWORD: ${RUNTIME_PASSWORD:-}
+      POSTGRES_PASSWORD: ${RUNTIME_PASSWORD:-${POSTGRES_PASSWORD:?}}
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?}
     depends_on:
       web:

@@ -148,10 +148,54 @@ def probe(repo, snapshot, keep=False):
             "-c",
             "SELECT (SELECT count(*) FROM auth_user) users, (SELECT count(*) FROM django_migrations) migrations, (SELECT count(*) FROM standbuch_entry) entries, (SELECT count(*) FROM standbuch_task) tasks",
         )
+        run(
+            "docker",
+            "exec",
+            name,
+            "psql",
+            "-U",
+            "standbuch",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-c",
+            """DO $$ BEGIN
+        IF to_regclass('standbuch_medicine') IS NOT NULL THEN
+          IF EXISTS (SELECT FROM standbuch_medicine WHERE encode(sha256(proof),'hex') <> checksum)
+          THEN RAISE EXCEPTION 'Invalid proof'; END IF;
+        END IF; END $$;""",
+        )
         if keep:
             print("Recovered volume:", name)
     finally:
         run("docker", "stop", "-t", "2", name)
+
+
+def live_volume():
+    cid = run(
+        "docker",
+        "compose",
+        "--env-file",
+        str(HOME / "server.env"),
+        "-f",
+        str(ROOT / "compose.server.yaml"),
+        "ps",
+        "-q",
+        "db",
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    if not re.fullmatch("[0-9a-f]{12,64}", cid):
+        raise ValueError("Database not running")
+    mounts = json.loads(
+        run(
+            "docker", "inspect", "--format", "{{json .Mounts}}", cid, capture_output=True, text=True
+        ).stdout
+    )
+    return next(
+        m["Name"]
+        for m in mounts
+        if m["Destination"] == "/var/lib/postgresql/data" and m["Type"] == "volume"
+    )
 
 
 def main():
@@ -172,7 +216,10 @@ def main():
                 f.write(secrets.token_urlsafe(48))
         run(*repo, "init")
     elif args.action == "save":
-        run(*repo, *backup_args(HOME / "server.env"))
+        volume = live_volume()
+        run(*repo, "backup", "--tag", "volume:" + volume, *backup_args(HOME / "server.env")[1:])
+        if volume != live_volume():
+            raise ValueError("Volume changed during backup")
     elif args.action == "list":
         run(*repo, "snapshots", "--tag", TAG)
     elif args.action == "rotate":
@@ -204,9 +251,18 @@ def main():
         if not any(item["id"] == snapshot for item in snapshots):
             raise ValueError("Unknown snapshot")
         probe(repo, snapshot, args.action == "recover")
+        item = next(i for i in snapshots if i["id"] == snapshot)
+        volume = next((tag[7:] for tag in item.get("tags", []) if tag.startswith("volume:")), None)
+        if (
+            args.snapshot != "latest"
+            or (datetime.now(UTC) - datetime.fromisoformat(item["time"])).total_seconds() > 7200
+        ):
+            return
     if args.action in ("save", "verify"):
         (HOME / f"last-{args.action}.json").write_text(
-            json.dumps({"utc": datetime.now(UTC).isoformat(), "repository": repo[2]}),
+            json.dumps(
+                {"utc": datetime.now(UTC).isoformat(), "repository": repo[2], "volume": volume}
+            ),
             encoding="utf-8",
         )
 

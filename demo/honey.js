@@ -1,4 +1,4 @@
-const movementNames={harvest:'Schleuderung',bulk:'Umfüllen / Mischen',fill:'Abfüllen',block:'Sperren',stock:'Nachfüllen',sale:'Verkauf',count:'Zählbestand',return:'Rücknahme',break:'Bruch',gift:'Geschenk',opening:'Altbestand'}
+const movementNames={harvest:'Schleuderung',bulk:'Umfüllen / Mischen',fill:'Abfüllen',block:'Sperren',stock:'Nachfüllen',sale:'Verkauf',count:'Zählbestand',return:'Rücknahme',break:'Bruch',gift:'Geschenk',opening:'Altbestand',match:'Altbestand zuordnen'}
 function euros(n){return (n/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'})}
 async function honeyBook(shop=false){
  if(shop)view.innerHTML='<h1>Verkaufshäuschen</h1>'
@@ -26,7 +26,7 @@ async function honeyBook(shop=false){
  }else add(main,'h2','Chargen und Füllungen')
  const bar=add(main,'div');bar.className='methods'
  const panel=add(main,'div')
- for(const name of shop?['stock','sale','count','return','break','gift','opening']:['harvest','bulk','fill','block']){
+ for(const name of shop?['stock','sale','count','return','break','gift','opening','match']:['harvest','bulk','fill','block']){
    const b=add(bar,'button',movementNames[name]);b.className='muted'
    b.onclick=()=>editor(name)
  }
@@ -48,7 +48,7 @@ async function honeyBook(shop=false){
      field('code','Neuer eindeutiger Code').placeholder='z. B. S01, F01 oder L-27-001'
    }else{
      const code=add(add(grid,'label','Los / Charge'),'select');code.name='code';code.required=true
-     for(const r of action==='block'?lots:ready)code.add(new Option(r.code+' · '+r.variety,r.code))
+     for(const r of action==='block'?lots:action==='match'?ready.filter(r=>r.kind==='opening'&&r.shelf):ready)code.add(new Option(r.code+' · '+r.variety,r.code))
    }
    if(['harvest','opening'].includes(action))field('variety','Sorte / Tracht')
    if(action==='harvest'){
@@ -83,7 +83,12 @@ async function honeyBook(shop=false){
        el.type='number';el.min=0;el.max=r.remaining;el.dataset.source=r.code
      }
    }
-   field('note','Notiz / Abgabeweg / Grund','text','',action==='block')
+   if(action==='match'){
+     add(f,'small','Nur mit Beleg. Das nacherfasste Los muss bei der Eröffnung bereits abgefüllt gewesen sein. Sorte, Preis und Größe müssen stimmen. Die Gläser werden vom Lager ins Häuschen umgebucht und aus dem Altbestand entfernt.')
+     const target=add(add(grid,'label','Belegtes Abfülllos'),'select');target.name='target';target.required=true
+     for(const r of ready.filter(r=>r.kind==='fill'&&!r.blocked&&r.store))target.add(new Option(r.code+' · '+r.variety,r.code))
+   }
+   field('note','Notiz / Abgabeweg / Grund','text','',['block','match'].includes(action))
    const submit=add(f,'button','Buchen')
    let lastBody,request
    f.onsubmit=async e=>{
@@ -117,8 +122,8 @@ async function honeyBook(shop=false){
      add(d,'p','Völker: '+(lot.hives.join(', ')||'unbekannt')+' · Herkunft: '+(lot.ancestors.join(', ')||'—')+' · Folgechargen: '+(lot.descendants.join(', ')||'—'))
      if(lot.hold)add(d,'strong','Arzneimittelprüfung offen')
      const chain=[lot.code,...lot.descendants]
-     for(const row of data.events.filter(r=>chain.includes(r.code))){
-       const notes=[row.note,row.bucket,row.labels,row.mhd&&'MHD '+prettyDay(row.mhd),row.water!==undefined&&row.water+' %',row.grams&&row.grams+' g',row.count!==undefined&&row.count+' Gläser',row.sources&&Object.entries(row.sources).map(([k,n])=>k+' '+n+' g').join(', '),row.loss&&row.loss+' g Verlust'].filter(Boolean)
+     for(const row of data.events.filter(r=>chain.includes(r.code)||r.action==='match'&&chain.includes(r.target))){
+       const notes=[row.action==='match'&&('→ '+row.target),row.note,row.bucket,row.labels,row.mhd&&'MHD '+prettyDay(row.mhd),row.water!==undefined&&row.water+' %',row.grams&&row.grams+' g',row.count!==undefined&&row.count+' Gläser',row.sources&&Object.entries(row.sources).map(([k,n])=>k+' '+n+' g').join(', '),row.loss&&row.loss+' g Verlust'].filter(Boolean)
        add(d,'article',[prettyDay(row.date),movementNames[row.action],row.code,...notes].join(' · '))
      }
    }

@@ -13,7 +13,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from .domain import require
-from .models import Apiary, Box, Colony, Placement, Queen
+from .models import Apiary, Box, Colony, HoneyEvent, Placement, Queen
 
 ASSETS = {"apiary": Apiary, "box": Box, "queen": Queen, "colony": Colony}
 EXTRA = {
@@ -153,6 +153,10 @@ def mutate(user, data):
         current = obj.history.get(end=None)
         check(not current.start or current.start <= day)
         check(not obj.entry_set.exclude(kind="plan").filter(date__gt=day).exists())
+        later = HoneyEvent.objects.filter(
+            owner=user, data__action="harvest", data__date__gt=day.isoformat()
+        )
+        check(not any(current.pk in ids for ids in later.values_list("placements", flat=True)))
         current.end = day
         current.save(update_fields=["end"])
         if action == "move":

@@ -177,3 +177,9 @@ class HoneyEvent(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["owner", "request_id"], name="honey_once")]
+
+
+class LoginWindow(models.Model):
+    identity = models.CharField(max_length=64, primary_key=True)
+    until = models.DateTimeField(db_index=True)
+    failures = models.PositiveSmallIntegerField(default=0)
