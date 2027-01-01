@@ -1,5 +1,6 @@
 import json
 
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LogoutView
 from django.db import transaction
@@ -33,7 +34,10 @@ def home(request):
         .replace('src="', 'src="/assets/')
     )
     response.content = shell.replace(
-        "<!-- session -->", render_to_string("server.html", request=request)
+        "<!-- session -->",
+        render_to_string(
+            "server.html", {"production": settings.SECURE_SSL_REDIRECT}, request=request
+        ),
     )
     return response
 
@@ -94,6 +98,7 @@ def record(request):
         return error(401)
     try:
         data = json.loads(request.body)
+        expected = data.pop("expected", None) if isinstance(data, dict) else None
         context = data.pop("context", None) if isinstance(data, dict) else None
         key, fields, pending = parse(data)
         lock_owner(request.user)
@@ -107,6 +112,12 @@ def record(request):
                 if all(getattr(existing, k) == v for k, v in fields.items())
                 else error(409)
             )
+        if expected is not None and (
+            expected["id"] != str(colony.pk)
+            or type(expected["version"]) is not int
+            or expected["version"] != colony.version
+        ):
+            return error(409)
         current = fields["placement"] = at_date(colony, fields["date"])
         if context is not None and (
             fields["kind"] != "inspection"

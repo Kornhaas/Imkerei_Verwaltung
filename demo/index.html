@@ -28,7 +28,7 @@ const fields=[[],[],
 function show(p,create=false,start){
 page=p
 renderNav(p)
-if(connected&&!colonyIndices().length&&[1,2,5].includes(p)&&!(p===5&&!create)){
+if(connected&&!colonyIndices().length&&[1,5].includes(p)&&!(p===5&&!create)){
  view.innerHTML='<h1>Kein aktives Volk</h1><button onclick="navigate(6)">Volk anlegen</button>'
  return
 }
@@ -39,8 +39,9 @@ if(p===1)return stockCard()
 if(!p)return dashboard()
 view.innerHTML='<h1>'+pages[p]+'</h1>'+(p===4?shelfSummary():'')+'<section><form><div class="fields"></div><button>Für diese Sitzung übernehmen</button></form></section><h2>Weitere Einträge</h2><div id="entries"></div>'
 if(!logs[p].length)document.querySelector('#entries').textContent='Noch keine Einträge.'
-if(connected&&p!==4)view.querySelector('form button').textContent='Auf Testserver speichern'
+if(connected&&p!==4)view.querySelector('form button').textContent='Auf Server speichern'
 const form=view.querySelector('form')
+const draftKey=connected?p+'-'+hive:p
 fields[p].forEach((name,i)=>{
 const title=({2:{0:'Ernte',5:'Abfüllung',10:'Kennzeichnung'},3:{0:'Halter und Anwendung',6:'Erwerb und Standort',11:'Behandlungszeitraum'},4:{0:'Bestand ändern'}})[p][i]
 if(title){const h=document.createElement('h2');h.textContent=title;form.firstElementChild.append(h)}
@@ -51,9 +52,9 @@ if(options){options.forEach(o=>el.add(new Option(o,o)));}
 else if(/(datum|MHD|Kontrolle)$/i.test(name))el.type='date'
 else if(/^(Gläser|Anzahl Gläser|Dauer|Gebinde)/.test(name)){el.type='number';el.min=name==='Gläser'?0:1;el.required=true}
 el.name=name
-if(pendingForms[p]?.[name]!==undefined)el.value=pendingForms[p][name]
+if(pendingForms[draftKey]?.[name]!==undefined)el.value=pendingForms[draftKey][name]
 label.append(el);form.firstElementChild.append(label)})
-form.oninput=()=>{pendingForms[p]=Object.fromEntries(new FormData(form))}
+form.oninput=()=>{pendingForms[draftKey]=Object.fromEntries(new FormData(form))}
 form.onsubmit=async e=>{e.preventDefault();let values=[...new FormData(form)],msg=values.filter(x=>x[1]).map(x=>x.join(': ')).join(' · ')
 if(p===4){
  const {Sorte:sort,Vorgang:op,Gläser:count}=Object.fromEntries(values)
@@ -65,7 +66,7 @@ if(connected&&p!==4){
  const fields=Object.fromEntries(values.filter(x=>x[1].trim()))
  if(!await persist(p===2?'honey':'medicine',hive,fields.Erntedatum||fields.Anwendungsdatum||localDay(),fields))return
 }
-delete pendingForms[p]
+delete pendingForms[draftKey]
 if(!connected||p===4)logs[p].unshift(msg)
 show(p);document.querySelector('#entries').scrollIntoView()}
 if(connected&&p===2)honeyBook()

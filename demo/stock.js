@@ -202,7 +202,7 @@ function stockCard(message=''){
  $('#history').textContent=records.length?'':'Noch keine Einträge.'
  records.forEach(msg=>{const a=document.createElement('article');a.textContent=msg;$('#history').append(a)})
  if(connected){
-   $('.save + small').textContent='Speicherung auf dem Testserver · Weiter wechselt zum nächsten Volk.'
+   $('.save + small').textContent='Speicherung auf dem Server · Weiter wechselt zum nächsten Volk.'
    $('.save button').textContent='Speichern'
    $('.save button:last-child').textContent='Speichern & weiter →'
  }

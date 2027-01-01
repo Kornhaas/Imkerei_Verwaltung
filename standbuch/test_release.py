@@ -39,3 +39,9 @@ class ReleaseTests(TestCase):
         config = secure("stand.example.org", secrets.token_urlsafe(64), "runtime")
         self.assertTrue(config["SESSION_COOKIE_SECURE"] and config["CSRF_COOKIE_SECURE"])
         self.assertEqual(config["ALLOWED_HOSTS"], ["stand.example.org"])
+
+    def test_profile_not_labelled_test(self):
+        self.client.force_login(get_user_model().objects.create_user("abc"))
+        with self.settings(SECURE_SSL_REDIRECT=True):
+            self.assertNotContains(self.client.get("/", secure=True), "Testserver")
+            self.assertNotContains(self.client.get("/login/", secure=True), "Testserver")

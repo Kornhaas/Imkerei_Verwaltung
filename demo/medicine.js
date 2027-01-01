@@ -9,7 +9,7 @@ async function medicineBook(){
  const choice=document.createElement('select')
  choice.setAttribute('aria-label','Volk für Entwurf')
  for(const i of colonyIndices())choice.add(new Option(volk(i),i,false,i===hive))
- choice.onchange=()=>{hive=Number(choice.value)}
+ choice.onchange=()=>{hive=Number(choice.value);show(3)}
  draft.prepend(choice)
  if(!choice.options.length)draft.hidden=true
  for(const label of ['Anwendungsdatum','Präparat'])draft.elements.namedItem(label).required=true
