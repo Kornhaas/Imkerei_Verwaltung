@@ -74,7 +74,7 @@ async function medicineBook(){
      summary.textContent=(replaced.has(r.id)?'Berichtigt':r.released?'Geprüft am '+prettyDay(r.released):'Gesperrt · Prüfung frühestens '+prettyDay(r.until))+' · '+new Date(r.created).toLocaleString('de-DE')
      details.append(summary)
      const body=document.createElement('p')
-     body.textContent=Object.entries(r.values).map(([k,v])=>k+': '+v).join('\n')+'\n'+r.reason+'\nSHA-256 '+r.checksum
+     body.textContent=Object.entries(r.values).map(([k,v])=>k+': '+v).join('\n')+'\n'+r.reason+(r.release_note?'\nFreigabe · '+r.release_note:'')+'\nSHA-256 '+r.checksum
      const link=document.createElement('a')
      link.href='/api/medicines/'+r.id+'/';link.textContent='Beleg herunterladen'
      details.append(body,link);item.append(details)

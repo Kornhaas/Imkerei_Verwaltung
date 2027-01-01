@@ -100,8 +100,29 @@ class MedicineTests(TestCase):
         import zipfile
 
         mid = self.send()["id"]
+        self.client.post(
+            f"/api/medicines/{mid}/release/",
+            {"note": "Freigabe <geprüft>"},
+            content_type="application/json",
+        )
         r = self.client.get("/api/medicines/export/")
         with zipfile.ZipFile(io.BytesIO(b"".join(r.streaming_content))) as z:
-            self.assertIn(mid, z.read("Bestandsbuch.json").decode())
+            import json
+
+            row = json.loads(z.read("Bestandsbuch.json"))[0]
+            self.assertEqual(row["id"], mid)
+            self.assertEqual(row["release_note"], "Freigabe <geprüft>")
+            self.assertEqual(row["original"]["Präparat"], "X")
+            readable = z.read("Bestandsbuch.html").decode()
+            self.assertIn("Freigabe &lt;geprüft&gt;", readable)
+            self.assertIn(mid + ".pdf", readable)
             self.assertEqual(z.read(mid + ".pdf"), b"%PDF-1.7 test file")
         r.close()
+
+    def test_bad_checksum_stops_export(self):
+        from unittest.mock import patch
+
+        self.send()
+        with patch("standbuch.medicine.sha256") as digest:
+            digest.return_value.hexdigest.return_value = "invalid"
+            self.assertEqual(self.client.get("/api/medicines/export/").status_code, 409)
