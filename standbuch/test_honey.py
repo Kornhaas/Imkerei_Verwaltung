@@ -48,6 +48,30 @@ class HoneyTests(TestCase):
             price=800,
         )
 
+    def test_biotechnical_action_without_drug_record(self):
+        from datetime import date
+
+        from .models import Task
+
+        payload = dict(id=str(uuid4()), date="2025-05-01", kind="biotech", hive=1)
+
+        def post(**fields):
+            return self.client.post(
+                "/api/entries/", payload | dict(values=fields), content_type="application/json"
+            ).status_code
+
+        for bad in [
+            {"Methode": "Schwammtuch"},
+            {"Methode": "Königin käfigen", "Präparat": "X"},
+            {"Methode": "Totale Brutentnahme", "Folgetermin": "0"},
+        ]:
+            self.assertEqual(post(**bad), 400)
+        for status in [201, 200]:
+            self.assertEqual(post(Methode="Königin käfigen", Folgetermin="3"), status)
+        self.assertEqual(Task.objects.get().due, date(2025, 5, 4))
+        self.assertFalse(self.read()["lots"]["S01"]["blocked"])
+        self.assertFalse(self.client.get("/api/medicines/").json()["records"])
+
     def test_trace_and_balance(self):
         self.mix()
         code = "L-27-001"

@@ -9,6 +9,7 @@ from django.http import JsonResponse
 from django.shortcuts import render
 from django.template.loader import render_to_string
 from django.urls import path
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 from django.views.generic import TemplateView
@@ -102,6 +103,7 @@ def record(request):
         expected = data.pop("expected", None) if isinstance(data, dict) else None
         context = data.pop("context", None) if isinstance(data, dict) else None
         key, fields, pending = parse(data)
+        require(fields["kind"] != "biotech" or fields["date"] <= timezone.localdate())
         lock_owner(request.user)
         colony = Colony.objects.filter(owner=request.user, number=fields.pop("hive")).first()
         require(colony is not None)

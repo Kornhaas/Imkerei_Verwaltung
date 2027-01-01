@@ -15,7 +15,9 @@ function stockCard(message=''){
    try{versions=loadProfile(storageKey)}
    catch{view.textContent='Stockkarte nicht lesbar. Bitte Browserspeicher prüfen.';return}
  }
- const values=current[activity]??={...versions[0]?.data}
+ const biotech=connected&&activity===2&&!!current.biotech
+ const draftKey=biotech?'biotechValues':activity
+ const values=current[draftKey]??={...versions[0]?.data}
  const today=new Date()
  const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
  current.date??=iso(today)
@@ -179,11 +181,37 @@ function stockCard(message=''){
    link.style.marginBottom='12px'
    link.onclick=()=>navigate(5,true,date.value)
    $('.boards').before(link)
+   if(connected){
+     const methods=document.createElement('div')
+     methods.className='methods'
+     $('.boards').before(methods)
+     for(const label of ['Arzneimittel','Biotechnisch']){
+       const isBio=label==='Biotechnisch'
+       button(methods,label,()=>{current.biotech=isBio;stockCard()},biotech===isBio)
+     }
+   }
+   if(biotech){
+     date.max=iso(today)
+     heading(left,'Durchgeführte Maßnahme','Nur ohne Arzneimittel. Jede zusätzliche Arzneimittelanwendung separat dokumentieren.')
+     const group=document.createElement('div')
+     group.className='methods';left.append(group)
+     for(const name of ['Königin käfigen','Königin freilassen','Totale Brutentnahme']){
+       button(group,name,()=>{values.Methode=name;stockCard()},values.Methode===name)
+     }
+     heading(right,'Nachkontrolle','Optional im Planer vormerken. Den Abstand selbst festlegen.')
+     const label=document.createElement('label')
+     label.textContent='Folgetermin in Tagen'
+     const delay=document.createElement('input')
+     delay.type='number';delay.min=1;delay.max=3650;delay.value=values.Folgetermin||''
+     delay.oninput=()=>{if(delay.value)values.Folgetermin=delay.value;else delete values.Folgetermin}
+     label.append(delay);right.append(label)
+   }else{
    heading(left,'Arzneimittelanwendung','Mengen und Zeiten nach tatsächlicher Anwendung eintragen.')
    for(const key of ['Präparat','Präparatecharge','Menge je Volk mit Einheit','Wartezeit laut Packungsbeilage','Anwendende Person'])input(left,key)
    count(left,'Dauer (Tage)')
    heading(right,'Nachweise','Volk und Anwendungsdatum werden oben ausgewählt.')
    for(const key of ['Stand / Flurnummer','Lieferant mit Anschrift','Belegnummer','Tierarzt mit Anschrift, falls nötig','Blattnummer','Halter mit Anschrift'])input(right,key)
+   }
  }
  if(!profile){
    const note=extra('Notiz / Diktat')
@@ -207,6 +235,7 @@ function stockCard(message=''){
    $('.save button:last-child').textContent='Speichern & weiter →'
  }
  async function save(next){
+   if(biotech&&!values.Methode){$('.status').textContent='Bitte eine durchgeführte Maßnahme auswählen.';return}
    const invalid=view.querySelector('input:invalid')
    if(invalid){const box=invalid.closest('details');if(box)box.open=true;invalid.reportValidity();return}
    if(!date.value||!Object.keys(values).length){
@@ -221,7 +250,7 @@ function stockCard(message=''){
    }
    const msg=prefix+date.value.split('-').reverse().join('.')+' · '+activities[activity]+' · '+parts.join(' · ')
    if(connected){
-     if(!await persist(kinds[activity],hive,date.value,values))return
+     if(!await persist(biotech?'biotech':kinds[activity],hive,date.value,values))return
    }else{
    if(activity===0 && values['In Tagen']){
      if(!storeSteps([{hive,method:'Durchsicht',task:'Nächste Kontrolle',due:iso(day),start:date.value,days:Number(values['In Tagen'])}]))return
@@ -247,7 +276,7 @@ function stockCard(message=''){
      if(activity)logs[activity+1].unshift('Entwurf · '+msg)
    }
    }
-   delete current[activity]
+   delete current[draftKey]
    if(next){hive=colonyIndices()[(colonyIndices().indexOf(hive)+1)%colonyIndices().length];drafts[hive].date??=current.date}
    stockCard(prefix+activities[activity]+' übernommen.')
    window.scrollTo(0,0)

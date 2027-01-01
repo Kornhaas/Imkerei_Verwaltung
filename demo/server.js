@@ -18,7 +18,7 @@ async function refresh(){
  logs.slice(0,4).forEach(list=>list.length=0)
  for(const entry of state.entries){
    const {kind,hive,date,values}=entry
-   const label=activities[kinds.indexOf(kind)]||({plan:'Maßnahme',honey:'Honigbuch',medicine:'Bestandsbuch'})[kind]
+   const label=activities[kinds.indexOf(kind)]||({biotech:'Biotechnisch',plan:'Maßnahme',honey:'Honigbuch',medicine:'Bestandsbuch'})[kind]
    const detail=kind==='plan'?values.method:Object.entries(values).map(([k,v])=>k+': '+v).join(' · ')
    const msg=volk(hive-1)+' · '+prettyDay(date)+' · '+label+' · '+detail+' · '+placementText(assets('colony').find(c=>c.id===entry.colony_id)?.history.find(h=>h.id===entry.placement_id))
    if(!['honey','medicine'].includes(kind))logs[1].push(msg)
