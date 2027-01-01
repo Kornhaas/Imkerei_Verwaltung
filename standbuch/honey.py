@@ -116,10 +116,27 @@ def apply(state, row):
         require(text(row.get("note"), 500))
         for code in [key, *src["descendants"]]:
             lots[code]["blocked"] = True
+            lots[code]["manual"] = True
         return
     require(src["kind"] in ("fill", "opening"))
     n = quantity(row["count"], action == "count")
-    if action == "count":
+    if action == "match":
+        dst = lots[row["target"]]
+        require(text(row.get("note"), 500))
+        check(
+            src["kind"] == "opening"
+            and not src.get("manual")
+            and src["shelf"] >= n
+            and dst["kind"] == "fill"
+            and not dst["blocked"]
+            and dst["store"] >= n
+            and dst["date"] <= src["date"]
+            and all(src[k] == dst[k] for k in ("price", "variety", "size"))
+        )
+        src["shelf"] -= n
+        dst["store"] -= n
+        dst["shelf"] += n
+    elif action == "count":
         check(n <= src["shelf"] + max(0, -src["difference"]))
         src["difference"] += n - src["shelf"]
         src["shelf"] = n

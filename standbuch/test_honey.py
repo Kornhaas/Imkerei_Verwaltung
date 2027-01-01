@@ -111,3 +111,18 @@ class HoneyTests(TestCase):
         for value in [-1, 101, True, "abc"]:
             self.post("harvest", "S03", 400, grams=250, hives=[1], variety="A", water=value)
         self.post("bulk", "F01", 409, bucket="B", sources={"S01": 200}, date="2024-06-01")
+
+    def test_match_opening_to_filled_lot_without_double_count(self):
+        self.post("opening", "ALT", count=2, size=500, price=750, variety="Frühtracht")
+        self.post("sale", "ALT", 409, count=1)
+        self.post(
+            "fill", "LOS", sources={"S01": 1500}, size=500, count=3, price=750, mhd="2030-01-01"
+        )
+        self.post("match", "ALT", 409, count=3, target="LOS", note="Beleg")
+        self.post("match", "ALT", count=2, target="LOS", note="Beleg")
+        lots = self.read()["lots"]
+        self.assertEqual(
+            (lots["ALT"]["shelf"], lots["LOS"]["shelf"], lots["LOS"]["store"]), (0, 2, 1)
+        )
+        self.post("sale", "LOS", count=1)
+        self.assertEqual(self.read()["sales"], 750)
