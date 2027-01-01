@@ -1,5 +1,6 @@
-"""Use an independent, in-memory database to rehearse the Phase 2 migration."""
+"""Use an separate, temporary database to rehearse the Phase 2 migration."""
 
+import atexit
 import os
 from uuid import uuid4
 
@@ -7,10 +8,35 @@ import django
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 
-os.environ["STANDBUCH_TEST_SQLITE"] = "1"
+if os.getenv("PROBE_POSTGRES") != "1":
+    os.environ["STANDBUCH_TEST_SQLITE"] = "1"
 os.environ["DJANGO_SETTINGS_MODULE"] = "standbuch.settings"
 django.setup()
-assert connection.settings_dict["NAME"] == ":memory:"
+if connection.vendor == "postgresql":
+    import psycopg
+    from psycopg import sql
+
+    db = connection.settings_dict
+    probe = "probe_" + uuid4().hex
+    admin = psycopg.connect(
+        dbname="postgres",
+        host=db["HOST"],
+        user=db["USER"],
+        password=db["PASSWORD"],
+        autocommit=True,
+    )
+    admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(probe)))
+
+    def cleanup():
+        connection.close()
+        admin.execute(sql.SQL("DROP DATABASE {}").format(sql.Identifier(probe)))
+        admin.close()
+
+    atexit.register(cleanup)
+    db["NAME"] = probe
+    assert connection.settings_dict["NAME"] == probe
+else:
+    assert connection.settings_dict["NAME"] == ":memory:"
 old = [("standbuch", "0001_initial")]
 executor = MigrationExecutor(connection)
 executor.migrate(old)
